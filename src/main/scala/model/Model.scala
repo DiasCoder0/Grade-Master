@@ -1,5 +1,7 @@
 // Tipe data domain — tidak menyimpan state, hanya mendefinisikan "bentuk" data
 
+package model
+
 enum Grade:
   case Istimewa, SangatBaik, Premium, LuarBiasa, Komersial
 

@@ -1,5 +1,9 @@
 // State global aplikasi — semua halaman baca/tulis ke sini saat navigasi
 
+package model
+
+import model.*
+
 enum Page:
   case Dashboard, SampelBaru, Cacat, Cupping, Laporan
 

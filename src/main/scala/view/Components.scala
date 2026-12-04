@@ -1,3 +1,7 @@
+package view
+
+import model.*
+import controller.App
 import org.scalajs.dom
 import org.scalajs.dom.{document, Element}
 

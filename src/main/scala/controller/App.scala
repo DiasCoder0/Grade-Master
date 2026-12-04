@@ -1,8 +1,12 @@
 // Root renderer & router — membangun shell UI dan menentukan halaman aktif
 
+package controller
+
+import model.*
+import view.*
+import view.Components.*
 import org.scalajs.dom
 import org.scalajs.dom.{document, Element}
-import Components.*
 
 object App:
 

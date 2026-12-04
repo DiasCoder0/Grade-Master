@@ -1,5 +1,9 @@
 // Form pencatatan identitas & persiapan sampel baru
 
+package view
+
+import model.*
+import view.Components.*
 import org.scalajs.dom
 import org.scalajs.dom.{document, Element, HTMLInputElement, HTMLSelectElement}
 import Components.*
@@ -13,7 +17,7 @@ object PageSampelBaru:
     layout.appendChild(renderFormMain(onNavigate))
     layout.appendChild(renderSidePanel(onNavigate))
     page.appendChild(layout)
-    page.appendChild(Components.toast("Draf tersimpan otomatis", "12:04", () => ()))
+    // Toast draf dihapus — tidak ditampilkan otomatis
     page
 
   private def renderFormMain(onNavigate: Page => Unit): Element =
@@ -23,86 +27,92 @@ object PageSampelBaru:
     main
 
   private def renderIdentitas(): Element =
-    val sec   = div("form-section")
-    val hdr   = div("form-section-header")
+    val sec = div("form-section")
+    val hdr = div("form-section-header")
     hdr.appendChild(el("h2", "form-section-title", "Identitas sampel"))
     hdr.appendChild(span("form-section-hint", "Sesuai tiket lot"))
     sec.appendChild(hdr)
 
-    val batch = AppState.selectedBatch.getOrElse(AppState.samples.head)
-    val grid  = div("form-grid")
+    val grid = div("form-grid")
 
-    def field(label: String, value: String, highlighted: Boolean = false): Element =
+    // Semua field default kosong — user mengisi sendiri
+    def field(label: String, highlighted: Boolean = false): Element =
       val f   = div("form-field")
       val inp = document.createElement("input").asInstanceOf[HTMLInputElement]
       inp.setAttribute("class", s"form-input${if highlighted then " highlighted" else ""}")
-      inp.value = value
+      inp.value = ""
       f.appendChild(el("label", "form-label", label))
       f.appendChild(inp); f
 
-    def selectField(label: String, options: Seq[String], selected: String): Element =
+    def selectField(label: String, options: Seq[String]): Element =
       val f    = div("form-field")
       val wrap = div("form-select-wrap")
       val sel  = document.createElement("select").asInstanceOf[HTMLSelectElement]
       sel.setAttribute("class", "form-select")
+      // Opsi pertama adalah placeholder kosong
+      val placeholder = document.createElement("option")
+      placeholder.textContent = "— Pilih —"
+      placeholder.setAttribute("value", "")
+      sel.appendChild(placeholder)
       for opt <- options do
         val o = document.createElement("option"); o.textContent = opt
-        if opt == selected then o.setAttribute("selected", "true")
         sel.appendChild(o)
       wrap.appendChild(sel)
       f.appendChild(el("label", "form-label", label))
       f.appendChild(wrap); f
 
-    grid.appendChild(field("Kode Sampel",      "BATCH-2410", highlighted = true))
-    grid.appendChild(field("Produsen / Kebun",  batch.producer))
-    grid.appendChild(field("Asal Daerah",       batch.origin))
-    grid.appendChild(field("Ketinggian (MDPL)", batch.altitude))
+    grid.appendChild(field("Kode Sampel",      highlighted = true))
+    grid.appendChild(field("Produsen / Kebun"))
+    grid.appendChild(field("Asal Daerah"))
+    grid.appendChild(field("Ketinggian (MDPL)"))
     grid.appendChild(selectField("Varietas",
-      Seq("Sigarar Utang","Typica","Bourbon","Lainnya"), batch.variety))
+      Seq("Sigarar Utang", "Typica", "Bourbon", "Lainnya")))
     grid.appendChild(selectField("Proses",
-      Seq("Basah","Natural","Madu","Giling basah","Semi basah"), batch.process))
-    grid.appendChild(field("Musim Panen",    batch.harvestSeason))
-    grid.appendChild(field("Tanggal Datang", batch.arrivalDate))
+      Seq("Basah", "Natural", "Madu", "Giling basah", "Semi basah")))
+    grid.appendChild(field("Musim Panen"))
+    grid.appendChild(field("Tanggal Datang"))
     sec.appendChild(grid); sec
 
   private def renderPersiapan(): Element =
-    val sec  = div("form-section")
-    val hdr  = div("form-section-header")
+    val sec = div("form-section")
+    val hdr = div("form-section-header")
     hdr.appendChild(el("h2", "form-section-title", "Persiapan & kadar air"))
     hdr.appendChild(span("form-section-hint", "Sampel dinilai per 100 g"))
     sec.appendChild(hdr)
 
-    val batch = AppState.selectedBatch.getOrElse(AppState.samples.head)
-    val grid  = div("form-grid")
+    val grid = div("form-grid")
 
-    def field(label: String, value: String): Element =
+    // Semua field default kosong
+    def field(label: String): Element =
       val f   = div("form-field")
       val inp = document.createElement("input").asInstanceOf[HTMLInputElement]
-      inp.setAttribute("class", "form-input"); inp.value = value
+      inp.setAttribute("class", "form-input"); inp.value = ""
       f.appendChild(el("label", "form-label", label)); f.appendChild(inp); f
 
-    def selectField(label: String, options: Seq[String], selected: String): Element =
+    def selectField(label: String, options: Seq[String]): Element =
       val f    = div("form-field")
       val wrap = div("form-select-wrap")
       val sel  = document.createElement("select").asInstanceOf[HTMLSelectElement]
       sel.setAttribute("class", "form-select")
+      val placeholder = document.createElement("option")
+      placeholder.textContent = "— Pilih —"
+      placeholder.setAttribute("value", "")
+      sel.appendChild(placeholder)
       for opt <- options do
         val o = document.createElement("option"); o.textContent = opt
-        if opt == selected then o.setAttribute("selected", "true")
         sel.appendChild(o)
       wrap.appendChild(sel)
       f.appendChild(el("label", "form-label", label)); f.appendChild(wrap); f
 
-    grid.appendChild(field("Berat (g)",               batch.weight.toInt.toString))
-    grid.appendChild(field("Ukuran Sampel (gram)",     batch.sampleSize.toString))
-    grid.appendChild(field("Kadar Air (%)",             f"${batch.moisture}%.1f"))
-    grid.appendChild(field("Aktivitas Air",             f"${batch.waterActivity}%.2f"))
+    grid.appendChild(field("Berat (g)"))
+    grid.appendChild(field("Kadar Air (%)"))
+    grid.appendChild(field("Aktivitas Air"))
     grid.appendChild(selectField("Tingkat Sangrai",
-      Seq("Light - Agtron 65","Light - Agtron 68","Medium - Agtron 58",
-          "Medium - Agtron 55","Medium - Agtron 60"), batch.roastLevel))
-    grid.appendChild(field("Istirahat Sebelum Cicip (Hari)", batch.restDays.toString))
+      Seq("Light - Agtron 65", "Light - Agtron 68", "Medium - Agtron 58",
+          "Medium - Agtron 55", "Medium - Agtron 60")))
+    grid.appendChild(field("Istirahat Sebelum Cicip (Hari)"))
 
-    val info = div("form-info-box")                     // kotak info melebar 2 kolom
+    val info = div("form-info-box")
     info.setAttribute("style", "grid-column: 1 / -1")
     info.appendChild(span("form-info-icon", "\u24d8"))
     info.appendChild(document.createTextNode(
@@ -115,17 +125,20 @@ object PageSampelBaru:
     val panel = div("form-sidebar-panel")
     val block = div("session-info-block")
 
+    // Info sesi dari AuthState — data penilai yang sedang login
+    val user = AuthState.currentUser.getOrElse(UserProfile("—", "—", "—", "?"))
+
     def infoRow(key: String, value: String): Element =
       val row = div("session-info-row")
       row.appendChild(span("session-info-key", key))
       row.appendChild(span("session-info-val", value))
       row
 
-    block.appendChild(infoRow("Sesi",        ""))
-    block.appendChild(infoRow("Cupper",       "Aulia Rahman"))
-    block.appendChild(infoRow("Protokol",     "SCA 2004"))
-    block.appendChild(infoRow("Cangkir",      "5 cangkir per sampel"))
-    block.appendChild(infoRow("Tanggal Sesi", "18 Mar 2025"))
+    block.appendChild(infoRow("Sesi",         ""))
+    block.appendChild(infoRow("Cupper",        user.name))
+    block.appendChild(infoRow("Protokol",      "SCA 2004"))
+    block.appendChild(infoRow("Cangkir",       "5 cangkir per sampel"))
+    block.appendChild(infoRow("Tanggal Sesi",  "18 Mar 2025"))
     panel.appendChild(block)
 
     val btn = el("button", "btn-primary")
@@ -133,7 +146,4 @@ object PageSampelBaru:
     btn.addEventListener("click", (_: dom.MouseEvent) => onNavigate(Page.Cacat))
     panel.appendChild(btn)
 
-    val hint = div("autosave-hint")
-    hint.textContent = "Tersimpan otomatis \u00b7 3 menit lalu"
-    panel.appendChild(hint)
-    panel
+    panel  // autosave hint dihapus

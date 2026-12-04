@@ -1,5 +1,9 @@
 // Entry point — dipanggil otomatis oleh Scala.js runtime saat browser memuat main.js
 
+package controller
+
+import model.*
+import view.*
 import org.scalajs.dom
 import org.scalajs.dom.document
 

@@ -1,8 +1,11 @@
 // Halaman identifikasi cacat — counter interaktif + panel ekuivalen live
 
+package view
+
+import model.*
+import view.Components.*
 import org.scalajs.dom
 import org.scalajs.dom.{document, Element}
-import Components.*
 
 object PageCacat:
 

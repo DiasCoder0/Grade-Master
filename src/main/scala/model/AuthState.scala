@@ -1,5 +1,7 @@
 // State autentikasi — diisi setelah login berhasil
 
+package model
+
 case class UserProfile(
   name: String,     // nama lengkap
   role: String,     // jabatan, misal "Q-Grader"

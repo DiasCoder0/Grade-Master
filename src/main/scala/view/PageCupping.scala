@@ -1,8 +1,11 @@
 // Halaman penilaian atribut cupping SCA 2004 — dot-bar + input skor + panel grade live
 
+package view
+
+import model.*
+import view.Components.*
 import org.scalajs.dom
 import org.scalajs.dom.{document, Element, HTMLInputElement}
-import Components.*
 
 object PageCupping:
 

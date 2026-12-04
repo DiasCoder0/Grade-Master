@@ -1,8 +1,11 @@
 // Halaman login dua-panel — kiri branding, kanan form kredensial
 
+package view
+
+import model.*
+import view.Components.*
 import org.scalajs.dom
 import org.scalajs.dom.{document, Element, HTMLInputElement, HTMLButtonElement}
-import Components.*
 
 object PageLogin:
 

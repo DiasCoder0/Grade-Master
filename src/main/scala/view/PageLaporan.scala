@@ -1,5 +1,9 @@
 // Halaman laporan grade final — read-only, menampilkan semua hasil penilaian
 
+package view
+
+import model.*
+import view.Components.*
 import org.scalajs.dom
 import org.scalajs.dom.{document, Element}
 import Components.*
