@@ -28,7 +28,7 @@ object PageDashboard:
       c.appendChild(el("div", "stat-value", value))
       c.appendChild(el("div", "stat-label", label))
       c
-    val avg = f"${AppState.avgScore}%.1f".replace('.', ',')  // format Indonesia: koma
+    val avg = ScoreCalc.formatScore(AppState.avgScore, 1)  // pure function formatScore
     row.appendChild(card(AppState.samples.length.toString, "Lot Tercatat"))
     row.appendChild(card(avg, "Rata-rata Skor"))
     row.appendChild(card(AppState.specialtyCount.toString, "Lot Specialty"))
@@ -91,7 +91,9 @@ object PageDashboard:
 
       val tdSkor = document.createElement("td")
       tdSkor.setAttribute("class", "score-cell")
-      tdSkor.textContent = f"${s.score}%.2f".replace('.', ',')
+      // Grade.gradeLabelAndClass: function composition — skor → (label, cssClass) sekaligus
+      val (glabel, gcls) = Grade.gradeLabelAndClass(s.score)
+      tdSkor.textContent = ScoreCalc.formatScore(s.score)   // pure function formatScore
 
       val tdGrade  = document.createElement("td"); tdGrade.appendChild(gradeBadge(s.grade))
       val tdStatus = document.createElement("td"); tdStatus.appendChild(statusBadge(s.status))

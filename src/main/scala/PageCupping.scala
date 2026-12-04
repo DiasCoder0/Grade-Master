@@ -129,12 +129,14 @@ object PageCupping:
       val r = div(s"grade-calc-row${if deduct then " deduction" else ""}")
       r.textContent = label; r.appendChild(span("val", value)); r
 
-    calc.appendChild(calcRow("Subtotal cupping", f"$subtotal%.2f".replace('.',',')))
+    // Gunakan ScoreCalc (pure function) dan Grade.gradeLabel (function composition)
+    calc.appendChild(calcRow("Subtotal cupping",
+      ScoreCalc.formatScore(subtotal)))
     calc.appendChild(calcRow(
-      s"Potongan cacat \u00b7 ${f"$defEq%.1f".replace('.',',')} ek",
-      s"\u2212${f"$cut%.2f".replace('.',',')}", deduct = true))
+      s"Potongan cacat \u00b7 ${ScoreCalc.formatScore(defEq, 1)} ek",
+      s"\u2212${ScoreCalc.formatScore(cut)}", deduct = true))
     calc.appendChild(calcRow(
-      s"${f"$defEq%.1f".replace('.',',')} ek \u00d7 0,5 = ${f"$cut%.2f".replace('.',',')} poin",""))
+      s"${ScoreCalc.formatScore(defEq,1)} ek \u00d7 0,5 = ${ScoreCalc.formatScore(cut)} poin",""))
     panel.appendChild(calc)
 
     val finalBlock = div("grade-final-block")
@@ -143,8 +145,9 @@ object PageCupping:
     val gb = gradeBadge(Grade.fromScore(total))
     gb.setAttribute("class", s"${Grade.badgeClass(Grade.fromScore(total))} grade-final-badge")
     scoreRow.appendChild(gb); finalBlock.appendChild(scoreRow)
+    // Gunakan Grade.gradeLabel (function composition andThen) untuk teks grade
     val gradeRange = div("text-muted text-sm mt-4")
-    gradeRange.textContent = "Specialty \u00b7 85\u201389,99"
+    gradeRange.textContent = s"${Grade.gradeLabel(total)} \u00b7 85\u201389,99"
     finalBlock.appendChild(gradeRange)
 
     val scaleBar = div("grade-scale-bar")

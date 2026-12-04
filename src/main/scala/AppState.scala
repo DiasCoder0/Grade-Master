@@ -1,18 +1,18 @@
 // State global aplikasi — semua halaman baca/tulis ke sini saat navigasi
 
-enum Page:                                     // halaman yang bisa aktif
+enum Page:
   case Dashboard, SampelBaru, Cacat, Cupping, Laporan
 
 object AppState:
 
   // ── Navigasi & UI ──────────────────────────────────────────────────────
-  var currentPage: Page          = Page.Dashboard
-  var selectedBatchId: Option[String] = None   // batch yang sedang dibuka
-  var filterTab: String          = "semua"      // tab filter aktif di dashboard
-  var searchQuery: String        = ""           // teks pencarian dashboard
+  var currentPage: Page               = Page.Dashboard
+  var selectedBatchId: Option[String] = None
+  var filterTab: String               = "semua"
+  var searchQuery: String             = ""
 
-  // ── Data cacat — count-nya berubah saat user menekan counter ───────────
-  val fullDefects: Array[DefectEntry] = Array(  // Kategori 1, ekuivalen 1.0 per temuan
+  // ── Data cacat ─────────────────────────────────────────────────────────
+  val fullDefects: Array[DefectEntry] = Array(
     DefectEntry("Biji hitam",              "Biji hitam atau cokelat gelap",    1.0, true),
     DefectEntry("Biji asam",               "Aroma cuka atau fermentasi",       1.0, true),
     DefectEntry("Kerusakan jamur",         "Jamur terlihat atau aroma apek",   1.0, true),
@@ -20,7 +20,7 @@ object AppState:
     DefectEntry("Serangan serangga berat", "Tiga lubang atau lebih",           1.0, true)
   )
 
-  val partialDefects: Array[DefectEntry] = Array( // Kategori 2, ekuivalen 0.2 per temuan
+  val partialDefects: Array[DefectEntry] = Array(
     DefectEntry("Biji muda",                "Pucat, tipis, tanpa celah",         0.2, false),
     DefectEntry("Pecah / terkelupas",       "Pecahan di bawah setengah biji",    0.2, false),
     DefectEntry("Kulit tanduk",             "Kulit masih menempel",              0.2, false),
@@ -30,7 +30,7 @@ object AppState:
     DefectEntry("Serangan serangga ringan", "Hanya satu atau dua lubang",        0.2, false)
   )
 
-  // ── Atribut cupping SCA 2004 — score berubah saat user edit input ──────
+  // ── Atribut cupping SCA 2004 ───────────────────────────────────────────
   val cuppingAttrs: Array[CuppingAttribute] = Array(
     CuppingAttribute("Fragrance",  "Aroma kering dan basah",         false, 8.5),
     CuppingAttribute("Flavor",     "Rasa gabungan dan retronasal",   false, 8.75),
@@ -49,7 +49,7 @@ object AppState:
     "Aroma melati dan jeruk siam pada kerak kering. Cangkir bersih dan seragam di kelima cangkir; " +
     "manis gula aren membawa akhir rasa. Sedikit astringen pada aftertaste cangkir 3, selabihnya seimbang."
 
-  // ── Data sampel (seed data — dalam produksi diganti API) ───────────────
+  // ── Seed data 7 batch sampel ───────────────────────────────────────────
   val samples: Array[BatchSample] = Array(
     BatchSample("b1","BATCH-2409","Gayo Wine Lot 14","Gayo, Aceh","Aceh","Basah",0,87.25,
       Grade.Istimewa,SampleStatus.SudahDinilai,"12 Mar",
@@ -74,16 +74,76 @@ object AppState:
       "Koperasi Arfak","Typica","2.100","2024-25","07 Mar 2025",280,100,11.5,0.56,"Medium - Agtron 58",9)
   )
 
-  // ── Computed properties ────────────────────────────────────────────────
+  // ── HOF BUATAN SENDIRI ─────────────────────────────────────────────────
+  // applyFilter adalah Higher-Order Function yang dirancang sendiri.
+  // Menerima fungsi predicate (BatchSample => Boolean) sebagai parameter,
+  // lalu menerapkannya ke seluruh koleksi samples.
+  // Dipakai oleh filteredSamples dan semua tab filter di dashboard.
+  def applyFilter(predicate: BatchSample => Boolean): Array[BatchSample] =
+    samples.filter(predicate)
+
+  // sortBy juga HOF — menerima fungsi ekstraktor nilai sebagai parameter
+  // untuk menentukan kriteria pengurutan. Dipakai di stat summary.
+  def sortBy[A: Ordering](key: BatchSample => A): Array[BatchSample] =
+    samples.sortBy(key)
+
+  // ── REKURSI ────────────────────────────────────────────────────────────
+  // accumDefectEquiv menghitung total ekuivalen cacat dari list secara rekursif.
+  // Setiap pemanggilan memproses satu elemen (head) lalu memanggil dirinya
+  // sendiri untuk sisa list (tail) sampai list kosong (base case).
+  // Dipakai oleh totalFullEquiv dan totalPartialEquiv.
+  def accumDefectEquiv(entries: List[DefectEntry]): Double =
+    entries match
+      case Nil          => 0.0                                          // base case: list kosong
+      case head :: tail => (head.count.toDouble * head.equivalence)    // proses head
+                           + accumDefectEquiv(tail)                    // rekursi ke tail
+
+  // ── FUNCTION CHAINING (3+ operasi berantai) ────────────────────────────
+  // activeDefectTags: filter → map → toSeq — tiga operasi berantai
+  // pada satu koleksi untuk menghasilkan tag ringkasan cacat yang aktif.
+  def activeDefectTags: Seq[(String, Int)] =
+    (fullDefects ++ partialDefects)
+      .toList
+      .filter(_.count > 0)                                             // 1. saring yang ada temuan
+      .map(d => (d.name.split(" ").take(2).mkString(" "), d.count))   // 2. ubah ke (nama, jumlah)
+      .sortBy(-_._2)                                                   // 3. urutkan terbanyak dulu
+
+  // summaryByGrade: filter → groupBy → map — tiga operasi berantai
+  // menghasilkan ringkasan jumlah batch per kategori grade.
+  // Dipakai di stat panel dashboard untuk menampilkan distribusi grade.
+  def summaryByGrade: Map[String, Int] =
+    samples
+      .filter(_.status == SampleStatus.SudahDinilai)                  // 1. hanya yang sudah dinilai
+      .groupBy(s => Grade.label(s.grade))                             // 2. kelompokkan per grade
+      .map((gradeLabel, list) => gradeLabel -> list.length)           // 3. hitung jumlah per grup
+
+  // ── FIRST-CLASS FUNCTION ───────────────────────────────────────────────
+  // filterPredicates adalah Map yang menyimpan fungsi sebagai nilai.
+  // Fungsi diperlakukan seperti data — disimpan dalam collection,
+  // diambil berdasarkan key string, dan dieksekusi saat dibutuhkan.
+  val filterPredicates: Map[String, BatchSample => Boolean] = Map(
+    "semua"     -> (_   => true),
+    "perlu"     -> (s   => s.status == SampleStatus.PerluDinilai),
+    "ditandai"  -> (s   => s.status == SampleStatus.Ditandai),
+    "specialty" -> (s   => s.score >= 80)
+  )
+
+  // ── LAMBDA EXPRESSION ─────────────────────────────────────────────────
+  // isHighDefect dan isAboveAverage adalah lambda yang disimpan sebagai val —
+  // dipakai langsung di filteredSamples dan stat card flagCount.
+  val isHighDefect: BatchSample => Boolean  = s => s.defectCount >= 5
+  val isAboveAverage: BatchSample => Boolean = s => s.score > avgScore
+
+  // ── Computed properties — menggunakan fungsi-fungsi di atas ────────────
+
   def selectedBatch: Option[BatchSample] =
     selectedBatchId.flatMap(id => samples.find(_.id == id))
 
-  def filteredSamples: Array[BatchSample] =    // filter tab → lalu filter search
-    val base = filterTab match
-      case "perlu"     => samples.filter(_.status == SampleStatus.PerluDinilai)
-      case "ditandai"  => samples.filter(_.status == SampleStatus.Ditandai)
-      case "specialty" => samples.filter(_.score >= 80)
-      case _           => samples
+  // filteredSamples menggunakan HOF applyFilter + filterPredicates (first-class function)
+  // lalu dilanjutkan dengan filter pencarian (chaining tambahan)
+  def filteredSamples: Array[BatchSample] =
+    val predicate = filterPredicates.getOrElse(filterTab, _ => true)  // ambil fungsi dari Map
+    val base      = applyFilter(predicate)                             // terapkan via HOF
     if searchQuery.trim.isEmpty then base
     else
       val q = searchQuery.toLowerCase
@@ -91,20 +151,18 @@ object AppState:
                     || s.lotName.toLowerCase.contains(q)
                     || s.origin.toLowerCase.contains(q))
 
-  def totalFullEquiv: Double    = fullDefects.map(d => d.count.toDouble * d.equivalence).sum
-  def totalPartialEquiv: Double = partialDefects.map(d => d.count.toDouble * d.equivalence).sum
+  // Kalkulasi cacat menggunakan REKURSI (accumDefectEquiv)
+  def totalFullEquiv: Double    = accumDefectEquiv(fullDefects.toList)
+  def totalPartialEquiv: Double = accumDefectEquiv(partialDefects.toList)
   def totalDefectEquiv: Double  = totalFullEquiv + totalPartialEquiv
-  def scoreCutEstimate: Double  = totalDefectEquiv * 0.5    // 0.5 poin per ekuivalen (SCA)
-  def cuppingSubtotal: Double   = cuppingAttrs.map(_.score).sum
-  def finalScore: Double        = math.max(0.0, cuppingSubtotal - scoreCutEstimate)
 
-  def activeDefectTags: Seq[(String, Int)] =   // cacat yang count > 0 untuk tag ringkasan
-    (fullDefects ++ partialDefects)
-      .filter(_.count > 0)
-      .map(d => (d.name.split(" ").take(2).mkString(" "), d.count))
-      .toSeq
+  // Kalkulasi skor menggunakan PURE FUNCTION dari ScoreCalc
+  def scoreCutEstimate: Double = ScoreCalc.scoreCut(totalDefectEquiv)
+  def cuppingSubtotal: Double  = ScoreCalc.cuppingSubtotal(cuppingAttrs.toSeq)
+  def finalScore: Double       = ScoreCalc.finalScore(cuppingSubtotal, scoreCutEstimate)
 
-  def specialtyCount: Int = samples.count(_.score >= 80)
-  def flagCount: Int      = samples.count(_.defectCount >= 5)
+  // Stat card — menggunakan lambda isHighDefect dan applyFilter (HOF)
+  def specialtyCount: Int = applyFilter(_.score >= 80).length
+  def flagCount: Int      = applyFilter(isHighDefect).length          // pakai lambda
   def avgScore: Double    =
     if samples.isEmpty then 0.0 else samples.map(_.score).sum / samples.length

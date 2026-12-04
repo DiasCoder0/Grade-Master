@@ -85,10 +85,12 @@ object PageLaporan:
     scoreLeft.appendChild(gradeLabel)
 
     val scoreRight = div("laporan-score-right")
+    // ScoreCalc.formatScore (pure function) untuk format angka
+    // Grade.gradeLabel (function composition andThen) untuk teks grade
     scoreRight.innerHTML =
-      s"""<div>Cupping</div><div><strong>${f"${AppState.cuppingSubtotal}%.2f".replace('.',',')}</strong></div>
-         |<div>Cacat</div><div><strong>${f"${AppState.totalDefectEquiv}%.1f".replace('.',',')} EK</strong></div>
-         |<div>Potongan</div><div><strong>\u2212${f"${AppState.scoreCutEstimate}%.2f".replace('.',',')}</strong></div>""".stripMargin
+      s"""<div>Cupping</div><div><strong>${ScoreCalc.formatScore(AppState.cuppingSubtotal)}</strong></div>
+         |<div>Cacat</div><div><strong>${ScoreCalc.formatScore(AppState.totalDefectEquiv, 1)} EK</strong></div>
+         |<div>Potongan</div><div><strong>\u2212${ScoreCalc.formatScore(AppState.scoreCutEstimate)}</strong></div>""".stripMargin
     scoreBlock.appendChild(scoreLeft); scoreBlock.appendChild(scoreRight); card.appendChild(scoreBlock)
 
     // Grid skor atribut — nama + mini bar + nilai
