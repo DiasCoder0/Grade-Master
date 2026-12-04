@@ -1,18 +1,19 @@
-// State global aplikasi — semua halaman baca/tulis ke sini saat navigasi
+// State global aplikasi. Data domain immutable; satu-satunya titik mutasi adalah var di object ini
+// (state UI dan peta hasil penilaian per batch). Perhitungan dilakukan oleh GradingLogic (murni).
 
-enum Page:
+enum Page:                                     // halaman yang bisa aktif
   case Dashboard, SampelBaru, Cacat, Cupping, Laporan
 
 object AppState:
 
   // ── Navigasi & UI ──────────────────────────────────────────────────────
-  var currentPage: Page               = Page.Dashboard
-  var selectedBatchId: Option[String] = None
-  var filterTab: String               = "semua"
-  var searchQuery: String             = ""
+  var currentPage: Page          = Page.Dashboard
+  var selectedBatchId: Option[String] = None   // batch yang sedang dibuka
+  var filterTab: String          = "semua"      // tab filter aktif di dashboard
+  var searchQuery: String        = ""           // teks pencarian dashboard
 
-  // ── Data cacat ─────────────────────────────────────────────────────────
-  val fullDefects: Array[DefectEntry] = Array(
+  // ── Data cacat — definisi immutable; jumlah temuan disimpan di Assessment ──
+  val fullDefects: List[DefectEntry] = List(  // Kategori 1, ekuivalen 1.0 per temuan
     DefectEntry("Biji hitam",              "Biji hitam atau cokelat gelap",    1.0, true),
     DefectEntry("Biji asam",               "Aroma cuka atau fermentasi",       1.0, true),
     DefectEntry("Kerusakan jamur",         "Jamur terlihat atau aroma apek",   1.0, true),
@@ -20,7 +21,7 @@ object AppState:
     DefectEntry("Serangan serangga berat", "Tiga lubang atau lebih",           1.0, true)
   )
 
-  val partialDefects: Array[DefectEntry] = Array(
+  val partialDefects: List[DefectEntry] = List( // Kategori 2, ekuivalen 0.2 per temuan
     DefectEntry("Biji muda",                "Pucat, tipis, tanpa celah",         0.2, false),
     DefectEntry("Pecah / terkelupas",       "Pecahan di bawah setengah biji",    0.2, false),
     DefectEntry("Kulit tanduk",             "Kulit masih menempel",              0.2, false),
@@ -30,27 +31,32 @@ object AppState:
     DefectEntry("Serangan serangga ringan", "Hanya satu atau dua lubang",        0.2, false)
   )
 
-  // ── Atribut cupping SCA 2004 ───────────────────────────────────────────
-  val cuppingAttrs: Array[CuppingAttribute] = Array(
-    CuppingAttribute("Fragrance",  "Aroma kering dan basah",         false, 8.5),
-    CuppingAttribute("Flavor",     "Rasa gabungan dan retronasal",   false, 8.75),
-    CuppingAttribute("Aftertaste", "Panjang dan mutu akhir rasa",    false, 8.25),
-    CuppingAttribute("Acidity",    "Kecerahan dan kelancaran",       false, 8.5),
-    CuppingAttribute("Body",       "Bobot dan tekstur di mulut",     false, 8.25),
-    CuppingAttribute("Balance",    "Harmoni antar atribut",          false, 8.5),
-    CuppingAttribute("Uniformity", "2 poin per cangkir identik",     true,  10.0),
-    CuppingAttribute("Clean cup",  "Bebas off-flavour",              true,  10.0),
-    CuppingAttribute("Sweetness",  "Rasa manis di tiap cangkir",     true,  10.0),
-    CuppingAttribute("Overall",    "Penilaian holistik cupper",      false, 8.75)
+  // ── Atribut cupping SCA 2004 — definisi immutable; skor disimpan di Assessment ──
+  val cuppingAttrs: List[CuppingAttribute] = List(
+    CuppingAttribute("Fragrance",  "Aroma kering dan basah",         false),
+    CuppingAttribute("Flavor",     "Rasa gabungan dan retronasal",   false),
+    CuppingAttribute("Aftertaste", "Panjang dan mutu akhir rasa",    false),
+    CuppingAttribute("Acidity",    "Kecerahan dan kelancaran",       false),
+    CuppingAttribute("Body",       "Bobot dan tekstur di mulut",     false),
+    CuppingAttribute("Balance",    "Harmoni antar atribut",          false),
+    CuppingAttribute("Uniformity", "2 poin per cangkir identik",     true),
+    CuppingAttribute("Clean cup",  "Bebas off-flavour",              true),
+    CuppingAttribute("Sweetness",  "Rasa manis di tiap cangkir",     true),
+    CuppingAttribute("Overall",    "Penilaian holistik cupper",      false)
   )
 
-  var flavorNotesActive: Set[String] = Set("melati", "jeruk siam", "gula aren")
-  var cuppingNotes: String =
+  // Nilai awal penilaian (seed) untuk batch yang belum pernah diedit
+  private val defaultCuppingScores: Map[String, Double] = Map(
+    "Fragrance" -> 8.5, "Flavor" -> 8.75, "Aftertaste" -> 8.25, "Acidity" -> 8.5, "Body" -> 8.25,
+    "Balance" -> 8.5, "Uniformity" -> 10.0, "Clean cup" -> 10.0, "Sweetness" -> 10.0, "Overall" -> 8.75
+  )
+  private val defaultFlavorNotes: Set[String] = Set("melati", "jeruk siam", "gula aren")
+  private val defaultNotes: String =
     "Aroma melati dan jeruk siam pada kerak kering. Cangkir bersih dan seragam di kelima cangkir; " +
-    "manis gula aren membawa akhir rasa. Sedikit astringen pada aftertaste cangkir 3, selabihnya seimbang."
+    "manis gula aren membawa akhir rasa. Sedikit astringen pada aftertaste cangkir 3, selebihnya seimbang."
 
-  // ── Seed data 7 batch sampel ───────────────────────────────────────────
-  val samples: Array[BatchSample] = Array(
+  // ── Data sampel (seed data — dalam produksi diganti API) ───────────────
+  val samples: List[BatchSample] = List(
     BatchSample("b1","BATCH-2409","Gayo Wine Lot 14","Gayo, Aceh","Aceh","Basah",0,87.25,
       Grade.Istimewa,SampleStatus.SudahDinilai,"12 Mar",
       "Koperasi Gayo Wine","Sigarar Utang","1.750","2024-25","12 Mar 2025",350,100,10.8,0.52,"Medium - Agtron 58",8),
@@ -74,95 +80,39 @@ object AppState:
       "Koperasi Arfak","Typica","2.100","2024-25","07 Mar 2025",280,100,11.5,0.56,"Medium - Agtron 58",9)
   )
 
-  // ── HOF BUATAN SENDIRI ─────────────────────────────────────────────────
-  // applyFilter adalah Higher-Order Function yang dirancang sendiri.
-  // Menerima fungsi predicate (BatchSample => Boolean) sebagai parameter,
-  // lalu menerapkannya ke seluruh koleksi samples.
-  // Dipakai oleh filteredSamples dan semua tab filter di dashboard.
-  def applyFilter(predicate: BatchSample => Boolean): Array[BatchSample] =
-    samples.filter(predicate)
-
-  // sortBy juga HOF — menerima fungsi ekstraktor nilai sebagai parameter
-  // untuk menentukan kriteria pengurutan. Dipakai di stat summary.
-  def sortBy[A: Ordering](key: BatchSample => A): Array[BatchSample] =
-    samples.sortBy(key)
-
-  // ── REKURSI ────────────────────────────────────────────────────────────
-  // accumDefectEquiv menghitung total ekuivalen cacat dari list secara rekursif.
-  // Setiap pemanggilan memproses satu elemen (head) lalu memanggil dirinya
-  // sendiri untuk sisa list (tail) sampai list kosong (base case).
-  // Dipakai oleh totalFullEquiv dan totalPartialEquiv.
-  def accumDefectEquiv(entries: List[DefectEntry]): Double =
-    entries match
-      case Nil          => 0.0                                          // base case: list kosong
-      case head :: tail => (head.count.toDouble * head.equivalence)    // proses head
-                           + accumDefectEquiv(tail)                    // rekursi ke tail
-
-  // ── FUNCTION CHAINING (3+ operasi berantai) ────────────────────────────
-  // activeDefectTags: filter → map → toSeq — tiga operasi berantai
-  // pada satu koleksi untuk menghasilkan tag ringkasan cacat yang aktif.
-  def activeDefectTags: Seq[(String, Int)] =
-    (fullDefects ++ partialDefects)
-      .toList
-      .filter(_.count > 0)                                             // 1. saring yang ada temuan
-      .map(d => (d.name.split(" ").take(2).mkString(" "), d.count))   // 2. ubah ke (nama, jumlah)
-      .sortBy(-_._2)                                                   // 3. urutkan terbanyak dulu
-
-  // summaryByGrade: filter → groupBy → map — tiga operasi berantai
-  // menghasilkan ringkasan jumlah batch per kategori grade.
-  // Dipakai di stat panel dashboard untuk menampilkan distribusi grade.
-  def summaryByGrade: Map[String, Int] =
-    samples
-      .filter(_.status == SampleStatus.SudahDinilai)                  // 1. hanya yang sudah dinilai
-      .groupBy(s => Grade.label(s.grade))                             // 2. kelompokkan per grade
-      .map((gradeLabel, list) => gradeLabel -> list.length)           // 3. hitung jumlah per grup
-
-  // ── FIRST-CLASS FUNCTION ───────────────────────────────────────────────
-  // filterPredicates adalah Map yang menyimpan fungsi sebagai nilai.
-  // Fungsi diperlakukan seperti data — disimpan dalam collection,
-  // diambil berdasarkan key string, dan dieksekusi saat dibutuhkan.
-  val filterPredicates: Map[String, BatchSample => Boolean] = Map(
-    "semua"     -> (_   => true),
-    "perlu"     -> (s   => s.status == SampleStatus.PerluDinilai),
-    "ditandai"  -> (s   => s.status == SampleStatus.Ditandai),
-    "specialty" -> (s   => s.score >= 80)
-  )
-
-  // ── LAMBDA EXPRESSION ─────────────────────────────────────────────────
-  // isHighDefect dan isAboveAverage adalah lambda yang disimpan sebagai val —
-  // dipakai langsung di filteredSamples dan stat card flagCount.
-  val isHighDefect: BatchSample => Boolean  = s => s.defectCount >= 5
-  val isAboveAverage: BatchSample => Boolean = s => s.score > avgScore
-
-  // ── Computed properties — menggunakan fungsi-fungsi di atas ────────────
+  // ── Hasil penilaian per batch (Map immutable di dalam satu var) ────────
+  private var assessments: Map[String, Assessment] = Map.empty
 
   def selectedBatch: Option[BatchSample] =
     selectedBatchId.flatMap(id => samples.find(_.id == id))
 
-  // filteredSamples menggunakan HOF applyFilter + filterPredicates (first-class function)
-  // lalu dilanjutkan dengan filter pencarian (chaining tambahan)
-  def filteredSamples: Array[BatchSample] =
-    val predicate = filterPredicates.getOrElse(filterTab, _ => true)  // ambil fungsi dari Map
-    val base      = applyFilter(predicate)                             // terapkan via HOF
-    if searchQuery.trim.isEmpty then base
-    else
-      val q = searchQuery.toLowerCase
-      base.filter(s => s.batchCode.toLowerCase.contains(q)
-                    || s.lotName.toLowerCase.contains(q)
-                    || s.origin.toLowerCase.contains(q))
+  def currentBatchId: String = selectedBatchId.getOrElse(samples.head.id)
 
-  // Kalkulasi cacat menggunakan REKURSI (accumDefectEquiv)
-  def totalFullEquiv: Double    = accumDefectEquiv(fullDefects.toList)
-  def totalPartialEquiv: Double = accumDefectEquiv(partialDefects.toList)
+  def currentAssessment: Assessment =
+    assessments.getOrElse(currentBatchId,
+      Assessment(currentBatchId, Map.empty, defaultCuppingScores, defaultFlavorNotes, defaultNotes))
+
+  def updateAssessment(f: Assessment => Assessment): Unit =   // f menerima nilai lama, mengembalikan nilai baru
+    assessments = assessments.updated(currentBatchId, f(currentAssessment))
+
+  // ── Nilai turunan — hanya membaca state lalu mendelegasikan ke GradingLogic ──
+  private def allDefects: List[DefectEntry] = fullDefects ++ partialDefects
+
+  def totalFullEquiv: Double    = GradingLogic.sumEquivalent(fullDefects, currentAssessment.defectCounts)
+  def totalPartialEquiv: Double = GradingLogic.sumEquivalent(partialDefects, currentAssessment.defectCounts)
   def totalDefectEquiv: Double  = totalFullEquiv + totalPartialEquiv
+  def scoreCutEstimate: Double  = GradingLogic.scoreCut(totalDefectEquiv)
+  def cuppingSubtotal: Double   = GradingLogic.cuppingSubtotal(cuppingAttrs, currentAssessment.cuppingScores)
+  def finalScore: Double        = GradingLogic.finalScore(cuppingSubtotal, scoreCutEstimate)
 
-  // Kalkulasi skor menggunakan PURE FUNCTION dari ScoreCalc
-  def scoreCutEstimate: Double = ScoreCalc.scoreCut(totalDefectEquiv)
-  def cuppingSubtotal: Double  = ScoreCalc.cuppingSubtotal(cuppingAttrs.toSeq)
-  def finalScore: Double       = ScoreCalc.finalScore(cuppingSubtotal, scoreCutEstimate)
+  def activeDefectTags: List[(String, Int)] =
+    GradingLogic.activeDefectTags(allDefects, currentAssessment.defectCounts)
 
-  // Stat card — menggunakan lambda isHighDefect dan applyFilter (HOF)
-  def specialtyCount: Int = applyFilter(_.score >= 80).length
-  def flagCount: Int      = applyFilter(isHighDefect).length          // pakai lambda
-  def avgScore: Double    =
-    if samples.isEmpty then 0.0 else samples.map(_.score).sum / samples.length
+  // Daftar batch dengan skor/grade terbaru: batch yang sudah dinilai di sesi ini memakai hasil Assessment
+  def liveSamples: List[BatchSample] =
+    samples.map(s => assessments.get(s.id).fold(s)(a => GradingLogic.evaluate(s, a, allDefects, cuppingAttrs)))
+
+  def filteredSamples: List[BatchSample] = GradingLogic.filterSamples(liveSamples, filterTab, searchQuery)
+  def specialtyCount: Int = GradingLogic.specialtyCount(liveSamples)
+  def flagCount: Int      = GradingLogic.flagCount(liveSamples)
+  def avgScore: Double    = GradingLogic.avgScore(liveSamples)

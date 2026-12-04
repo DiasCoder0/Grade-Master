@@ -62,23 +62,30 @@ object PageCupping:
     val scoreInp = document.createElement("input").asInstanceOf[HTMLInputElement]
     scoreInp.setAttribute("class","cupping-score-input"); scoreInp.setAttribute("type","number")
     scoreInp.setAttribute("min","0"); scoreInp.setAttribute("max","10"); scoreInp.setAttribute("step","0.25")
-    scoreInp.value = f"${attr.score}%.2f"
+    scoreInp.value = f"${scoreOf(attr)}%.2f"
     scoreInp.addEventListener("change", (_: dom.Event) =>
-      val v = scoreInp.value.toDoubleOption.getOrElse(attr.score)
-      attr.score = math.max(0.0, math.min(10.0, v))  // clamp 0–10
-      scoreInp.value = f"${attr.score}%.2f"
-      refreshDots(dotsWrap, attr.score); refreshPanel()
+      val v = scoreInp.value.toDoubleOption.getOrElse(scoreOf(attr))
+      setScore(attr, v)                              // di-clamp 0–10 oleh GradingLogic
+      scoreInp.value = f"${scoreOf(attr)}%.2f"
+      refreshDots(dotsWrap, scoreOf(attr)); refreshPanel()
     )
     row.appendChild(nameDiv); row.appendChild(dotsWrap); row.appendChild(scoreInp); row
 
+  private def scoreOf(attr: CuppingAttribute): Double =
+    AppState.currentAssessment.cuppingScores.getOrElse(attr.name, 0.0)
+
+  private def setScore(attr: CuppingAttribute, value: Double): Unit =
+    AppState.updateAssessment(a =>
+      a.copy(cuppingScores = GradingLogic.setScore(a.cuppingScores, attr.name, value)))
+
   private def buildDots(dotsWrap: Element, attr: CuppingAttribute): Unit =
     dotsWrap.innerHTML = ""
-    val filled = math.round(attr.score).toInt
+    val filled = math.round(scoreOf(attr)).toInt
     for i <- 1 to 10 do
       val dot = div(s"score-dot${if i <= filled then " filled" else ""}")
       val idx = i                                    // tangkap nilai loop untuk closure
       dot.addEventListener("click", (_: dom.MouseEvent) =>
-        attr.score = idx.toDouble; refreshDots(dotsWrap, attr.score); refreshPanel())
+        setScore(attr, idx.toDouble); refreshDots(dotsWrap, scoreOf(attr)); refreshPanel())
       dotsWrap.appendChild(dot)
 
   private def refreshDots(dotsWrap: Element, score: Double): Unit =
@@ -96,20 +103,20 @@ object PageCupping:
 
     val tagsWrap = div("flavor-tags")
     for note <- allFlavorNotes do
-      val tag = el("span", s"flavor-tag${if AppState.flavorNotesActive.contains(note) then " active" else ""}", note)
+      val tag = el("span", s"flavor-tag${if AppState.currentAssessment.flavorNotes.contains(note) then " active" else ""}", note)
       tag.addEventListener("click", (_: dom.MouseEvent) =>
-        if AppState.flavorNotesActive.contains(note) then
-          AppState.flavorNotesActive -= note; tag.classList.remove("active")
+        if AppState.currentAssessment.flavorNotes.contains(note) then
+          AppState.updateAssessment(a => a.copy(flavorNotes = a.flavorNotes - note)); tag.classList.remove("active")
         else
-          AppState.flavorNotesActive += note; tag.classList.add("active")
+          AppState.updateAssessment(a => a.copy(flavorNotes = a.flavorNotes + note)); tag.classList.add("active")
       )
       tagsWrap.appendChild(tag)
     sec.appendChild(tagsWrap)
 
     val ta = document.createElement("textarea").asInstanceOf[dom.HTMLTextAreaElement]
     ta.setAttribute("class","notes-textarea"); ta.setAttribute("placeholder","Catatan cita rasa dan observasi...")
-    ta.value = AppState.cuppingNotes
-    ta.addEventListener("input", (_: dom.Event) => AppState.cuppingNotes = ta.value)
+    ta.value = AppState.currentAssessment.notes
+    ta.addEventListener("input", (_: dom.Event) => AppState.updateAssessment(_.copy(notes = ta.value)))
     sec.appendChild(ta); sec
 
   private def renderPanel(onNavigate: Page => Unit): Element =
@@ -129,30 +136,28 @@ object PageCupping:
       val r = div(s"grade-calc-row${if deduct then " deduction" else ""}")
       r.textContent = label; r.appendChild(span("val", value)); r
 
-    // Gunakan ScoreCalc (pure function) dan Grade.gradeLabel (function composition)
-    calc.appendChild(calcRow("Subtotal cupping",
-      ScoreCalc.formatScore(subtotal)))
+    calc.appendChild(calcRow("Subtotal cupping", f"$subtotal%.2f".replace('.',',')))
     calc.appendChild(calcRow(
-      s"Potongan cacat \u00b7 ${ScoreCalc.formatScore(defEq, 1)} ek",
-      s"\u2212${ScoreCalc.formatScore(cut)}", deduct = true))
+      s"Potongan cacat \u00b7 ${f"$defEq%.1f".replace('.',',')} ek",
+      s"\u2212${f"$cut%.2f".replace('.',',')}", deduct = true))
     calc.appendChild(calcRow(
-      s"${ScoreCalc.formatScore(defEq,1)} ek \u00d7 0,5 = ${ScoreCalc.formatScore(cut)} poin",""))
+      s"${f"$defEq%.1f".replace('.',',')} ek \u00d7 0,5 = ${f"$cut%.2f".replace('.',',')} poin",""))
     panel.appendChild(calc)
 
     val finalBlock = div("grade-final-block")
     val scoreRow   = div(); scoreRow.setAttribute("style","display:flex;align-items:baseline;gap:8px")
     scoreRow.appendChild(el("span","grade-final-score", f"$total%.2f".replace('.',',')))
-    val gb = gradeBadge(Grade.fromScore(total))
-    gb.setAttribute("class", s"${Grade.badgeClass(Grade.fromScore(total))} grade-final-badge")
+    val grade = GradingLogic.gradeAfterCut(cut)(subtotal)   // komposisi: potong cacat andThen klasifikasi grade
+    val gb = gradeBadge(grade)
+    gb.setAttribute("class", s"${Grade.badgeClass(grade)} grade-final-badge")
     scoreRow.appendChild(gb); finalBlock.appendChild(scoreRow)
-    // Gunakan Grade.gradeLabel (function composition andThen) untuk teks grade
     val gradeRange = div("text-muted text-sm mt-4")
-    gradeRange.textContent = s"${Grade.gradeLabel(total)} \u00b7 85\u201389,99"
+    gradeRange.textContent = GradingLogic.bandLabel(grade)
     finalBlock.appendChild(gradeRange)
 
     val scaleBar = div("grade-scale-bar")
-    val pct      = ((total - 70.0) / 30.0) * 100.0  // posisi marker 70–100
-    val marker   = div("grade-scale-marker"); marker.setAttribute("style", f"left:${pct.toInt}%%")
+    val pct      = GradingLogic.scalePercent(total)  // posisi marker 70–100
+    val marker   = div("grade-scale-marker"); marker.setAttribute("style", s"left:${pct}%")
     scaleBar.appendChild(marker); finalBlock.appendChild(scaleBar)
     val sl = div("grade-scale-labels")
     sl.innerHTML = "<span>70</span><span>75</span><span>80</span><span>85</span><span>90</span><span>95</span><span>100</span>"

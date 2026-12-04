@@ -17,8 +17,8 @@ object PageCacat:
     val headerRight = el("button", "btn-outline")
     headerRight.innerHTML = "\u21ba Reset hitungan"
     headerRight.addEventListener("click", (_: dom.MouseEvent) =>
-      for d <- AppState.fullDefects ++ AppState.partialDefects do d.count = 0
-      refreshPanel()
+      AppState.updateAssessment(_.copy(defectCounts = Map.empty))
+      onNavigate(Page.Cacat)                     // render ulang agar semua counter kembali 0
     )
     page.appendChild(pageHeader("Identifikasi cacat", "", Some(headerRight)))
 
@@ -42,7 +42,7 @@ object PageCacat:
     main.appendChild(hint); main
 
   private def renderDefectSection(title: String, metaPrefix: String,
-      entries: Array[DefectEntry], metaTag: String): Element =
+      entries: List[DefectEntry], metaTag: String): Element =
     val sec = div("defect-section")
     val hdr = div("defect-section-header")
     hdr.appendChild(el("h2", "defect-section-title", title))
@@ -74,23 +74,28 @@ object PageCacat:
     row.appendChild(tdCount); row
 
   private def renderCounter(entry: DefectEntry): Element =
+    def current: Int = AppState.currentAssessment.defectCounts.getOrElse(entry.name, 0)
+    def change(delta: Int): Unit =               // perubahan lewat copy — data lama tidak dimutasi
+      AppState.updateAssessment(a =>
+        a.copy(defectCounts = GradingLogic.adjustCount(a.defectCounts, entry.name, delta)))
+
     val wrap    = div("defect-counter")
     val minus   = el("button", "counter-btn", "\u2212")
-    val valueEl = el("span", if entry.count > 0 then "counter-value nonzero" else "counter-value",
-                     entry.count.toString)
+    val valueEl = el("span", if current > 0 then "counter-value nonzero" else "counter-value",
+                     current.toString)
     val plus    = el("button", "counter-btn", "+")
 
     minus.addEventListener("click", (_: dom.MouseEvent) =>
-      if entry.count > 0 then
-        entry.count -= 1
-        updateCounter(valueEl, entry.count)
-        showToast(s"${entry.name.split(" ").take(2).mkString(" ")} \u22121 dicatat")
+      if current > 0 then
+        change(-1)
+        updateCounter(valueEl, current)
+        showToast(s"${GradingLogic.shortName(entry.name)} \u22121 dicatat")
         refreshPanel()
     )
     plus.addEventListener("click", (_: dom.MouseEvent) =>
-      entry.count += 1
-      updateCounter(valueEl, entry.count)
-      showToast(s"${entry.name.split(" ").take(2).mkString(" ")} +1 dicatat")
+      change(1)
+      updateCounter(valueEl, current)
+      showToast(s"${GradingLogic.shortName(entry.name)} +1 dicatat")
       refreshPanel()
     )
     wrap.appendChild(minus); wrap.appendChild(valueEl); wrap.appendChild(plus); wrap
@@ -119,16 +124,16 @@ object PageCacat:
     bdRow("Basis Sampel", "100 g")
     panel.appendChild(bd)
 
-    val limit   = 5.0                              // batas specialty SCA
+    val limit   = GradingLogic.SpecialtyDefectLimit  // batas specialty SCA
     val barWrap = div("defect-limit-bar-wrap")
     val lbl2    = div("defect-limit-label")
     lbl2.appendChild(span("", "Batas untuk Specialty"))
     lbl2.appendChild(span("", f"${AppState.totalDefectEquiv}%.1f / ${limit}%.1f"))
     barWrap.appendChild(lbl2)
     val bar  = div("defect-limit-bar")
-    val pct  = math.min(100.0, (AppState.totalDefectEquiv / limit) * 100.0)
+    val pct  = GradingLogic.limitFillPercent(AppState.totalDefectEquiv)
     val fill = div(s"defect-limit-bar-fill${if AppState.totalDefectEquiv > limit then " over-limit" else ""}")
-    fill.setAttribute("style", f"width:${pct.toInt}%%")
+    fill.setAttribute("style", s"width:${pct}%")
     bar.appendChild(fill); barWrap.appendChild(bar); panel.appendChild(barWrap)
 
     val cutBlock = div("score-cut-estimate")

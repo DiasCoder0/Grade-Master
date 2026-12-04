@@ -10,7 +10,7 @@ object PageLaporan:
     val page       = div("page-content")
     val batch      = AppState.selectedBatch.getOrElse(AppState.samples.head)
     val finalScore = AppState.finalScore
-    val grade      = Grade.fromScore(finalScore)
+    val grade      = GradingLogic.gradeAfterCut(AppState.scoreCutEstimate)(AppState.cuppingSubtotal)
 
     val headerRight = div("flex-ac gap-8")
     val copyBtn = el("button","btn-outline"); copyBtn.innerHTML = "\u2398 Salin tautan"
@@ -80,29 +80,28 @@ object PageLaporan:
     val scoreGrade = div("laporan-score-grade"); scoreGrade.appendChild(Components.gradeBadge(grade))
     scoreLeft.appendChild(scoreGrade)
     val gradeLabel = el("div","")
-    gradeLabel.textContent = "Grade Specialty \u00b7 Band 85\u201389,99"
+    gradeLabel.textContent = s"Grade ${GradingLogic.bandLabel(grade)}"
     gradeLabel.setAttribute("style","font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px")
     scoreLeft.appendChild(gradeLabel)
 
     val scoreRight = div("laporan-score-right")
-    // ScoreCalc.formatScore (pure function) untuk format angka
-    // Grade.gradeLabel (function composition andThen) untuk teks grade
     scoreRight.innerHTML =
-      s"""<div>Cupping</div><div><strong>${ScoreCalc.formatScore(AppState.cuppingSubtotal)}</strong></div>
-         |<div>Cacat</div><div><strong>${ScoreCalc.formatScore(AppState.totalDefectEquiv, 1)} EK</strong></div>
-         |<div>Potongan</div><div><strong>\u2212${ScoreCalc.formatScore(AppState.scoreCutEstimate)}</strong></div>""".stripMargin
+      s"""<div>Cupping</div><div><strong>${f"${AppState.cuppingSubtotal}%.2f".replace('.',',')}</strong></div>
+         |<div>Cacat</div><div><strong>${f"${AppState.totalDefectEquiv}%.1f".replace('.',',')} EK</strong></div>
+         |<div>Potongan</div><div><strong>\u2212${f"${AppState.scoreCutEstimate}%.2f".replace('.',',')}</strong></div>""".stripMargin
     scoreBlock.appendChild(scoreLeft); scoreBlock.appendChild(scoreRight); card.appendChild(scoreBlock)
 
     // Grid skor atribut — nama + mini bar + nilai
     val attrsGrid = div("laporan-attrs-grid")
     for attr <- AppState.cuppingAttrs do
+      val score = AppState.currentAssessment.cuppingScores.getOrElse(attr.name, 0.0)
       val r = div("laporan-attr-row")
       r.appendChild(el("span","laporan-attr-name",attr.name))
       val barWrap = div("laporan-attr-bar")
       val fill    = div("laporan-attr-bar-fill")
-      fill.setAttribute("style", f"width:${attr.score * 10}%.0f%%")
+      fill.setAttribute("style", f"width:${score * 10}%.0f%%")
       barWrap.appendChild(fill); r.appendChild(barWrap)
-      r.appendChild(el("span","laporan-attr-score", f"${attr.score}%.2f".replace('.',',')))
+      r.appendChild(el("span","laporan-attr-score", f"${score}%.2f".replace('.',',')))
       attrsGrid.appendChild(r)
     card.appendChild(attrsGrid)
 
@@ -111,18 +110,15 @@ object PageLaporan:
     defectSummary.appendChild(el("div","laporan-defect-title",
       s"Ringkasan Cacat \u00b7 ${f"${AppState.totalDefectEquiv}%.1f".replace('.',',')} EK / 100 g"))
     val defTags    = div("laporan-defect-tags")
-    val activeDefs = (AppState.fullDefects ++ AppState.partialDefects).filter(_.count > 0)
-    for d <- activeDefs do
-      val tag = el("span","badge badge-sangatbaik",
-        s"${d.name.split(" ").take(2).mkString(" ")} \u00d7${d.count}")
+    val activeDefs = AppState.activeDefectTags
+    for (name, count) <- activeDefs do
+      val tag = el("span","badge badge-sangatbaik", s"$name \u00d7$count")
       tag.setAttribute("style","margin-right:4px;margin-bottom:4px")
       defTags.appendChild(tag)
     if activeDefs.isEmpty then defTags.textContent = "Tidak ada cacat ditemukan"
     defectSummary.appendChild(defTags)
     val verdict = div("laporan-verdict")
-    verdict.textContent =
-      "Masih di bawah batas 5,0 ekuivalen untuk specialty. " +
-      "Tidak ada cacat primer (kategori 1) di atas toleransi; tidak ada catatan taint atau karantina."
+    verdict.textContent = GradingLogic.verdict(AppState.totalDefectEquiv, AppState.totalFullEquiv)
     defectSummary.appendChild(verdict); card.appendChild(defectSummary)
     card
 

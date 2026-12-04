@@ -49,8 +49,9 @@ GradeMaster/
 │       └── scala/
 │           ├── Main.scala           # entry point — menunggu DOM lalu mount App
 │           ├── App.scala            # root renderer & router antar halaman
-│           ├── Model.scala          # tipe data domain (BatchSample, Grade, dll)
-│           ├── AppState.scala       # state global + seed data + computed values
+│           ├── Model.scala          # tipe data domain immutable (BatchSample, Assessment, dll)
+│           ├── GradingLogic.scala   # logika bisnis MURNI (skor, cacat, filter, grade)
+│           ├── AppState.scala       # state global + seed data (membaca state lalu memanggil GradingLogic)
 │           ├── Components.scala     # komponen UI yang dipakai ulang (sidebar, badge, dll)
 │           ├── PageDashboard.scala  # halaman daftar batch
 │           ├── PageSampelBaru.scala # form pencatatan sampel
@@ -74,20 +75,19 @@ Entry point aplikasi. Menunggu DOM browser selesai dimuat, lalu memanggil `App.m
 Router sederhana. Menyimpan fungsi `navigateTo()` yang mengganti `AppState.currentPage` lalu me-render ulang seluruh UI. `renderPage()` memilih komponen halaman yang sesuai lewat pattern matching.
 
 ### `Model.scala`
-Mendefinisikan semua tipe data tanpa menyimpan state:
+Mendefinisikan semua tipe data — seluruhnya immutable (tidak ada `var`):
 - `Grade` — enum kategori mutu (Istimewa, Luar Biasa, Sangat Baik, Premium, Komersial)
-- `SampleStatus` — enum status penilaian (Sudah dinilai, Perlu dinilai, Ditandai, Ditinjau)
+- `SampleStatus` — enum status penilaian
 - `BatchSample` — data lengkap satu lot kopi
-- `DefectEntry` — satu kelas cacat dengan counter mutable (`var count`)
-- `CuppingAttribute` — satu atribut cupping dengan skor mutable (`var score`)
+- `DefectEntry` — definisi satu kelas cacat (nama, ekuivalen, kategori)
+- `CuppingAttribute` — definisi satu atribut cupping
+- `Assessment` — hasil penilaian satu batch: jumlah cacat, skor cupping, catatan. Diubah hanya lewat `.copy(...)`
+
+### `GradingLogic.scala`
+Seluruh logika bisnis dalam fungsi murni (tanpa DOM, tanpa `AppState`, tanpa `var`): `sumEquivalent`, `scoreCut`, `cuppingSubtotal`, `finalScore`, `deductCut`, `gradeAfterCut`, `adjustCount`, `setScore`, `activeDefectTags`, `filterSamples`, `evaluate`, `avgScore`, dll.
 
 ### `AppState.scala`
-State global seluruh aplikasi — satu-satunya tempat data disimpan dan diubah:
-- `currentPage`, `selectedBatchId`, `filterTab`, `searchQuery` — state navigasi & UI
-- `fullDefects`, `partialDefects` — data cacat SCA Kategori 1 & 2
-- `cuppingAttrs` — 10 atribut penilaian SCA 2004
-- `samples` — seed data 7 batch kopi dari berbagai daerah Indonesia
-- Computed properties: `filteredSamples`, `totalDefectEquiv`, `finalScore`, dll
+Satu-satunya tempat state berubah: state navigasi/UI dan `assessments: Map[String, Assessment]` (peta immutable di dalam satu `var`, satu entri per batch). Properti turunan hanya membaca state lalu mendelegasikan ke `GradingLogic`. `liveSamples` menerapkan hasil penilaian ke daftar batch sehingga Dashboard selalu menampilkan skor terbaru.
 
 ### `Components.scala`
 Komponen UI yang dipakai ulang di semua halaman:
@@ -105,13 +105,29 @@ Membangun tabel daftar batch dengan filter tab dan search. Klik baris = pilih ba
 Form 2-kolom: identitas batch (kiri) + info sesi cupping (kanan). Data diisi dari `AppState.selectedBatch`.
 
 ### `PageCacat.scala`
-Counter interaktif per kelas cacat. Setiap klik `+`/`−` mengubah `DefectEntry.count` di AppState dan me-refresh panel ekuivalen di kanan tanpa rebuild halaman.
+Counter interaktif per kelas cacat. Setiap klik `+`/`−` memperbarui `Assessment` batch terpilih lewat `.copy(...)` dan me-refresh panel ekuivalen di kanan tanpa rebuild halaman.
 
 ### `PageCupping.scala`
 Dot-bar 10 kotak per atribut — klik dot atau ketik input angka untuk mengubah skor. Panel grade kanan diperbarui live setiap ada perubahan.
 
 ### `PageLaporan.scala`
 Halaman read-only berisi laporan lengkap: identitas sampel, blok skor gelap, grid bar atribut, ringkasan cacat, dan panel jejak audit.
+
+---
+
+## Pemetaan Konsep Pemrograman Fungsional
+
+| Konsep | Implementasi |
+|--------|--------------|
+| Pure function | `GradingLogic`: `scoreCut`, `cuppingSubtotal`, `finalScore`, `adjustCount`, `setScore`, `filterSamples`, `activeDefectTags`, `evaluate`, `verdict`, `Grade.fromScore` |
+| Immutability | `BatchSample`, `DefectEntry`, `CuppingAttribute`, `Assessment`, `UserProfile` (case class tanpa `var`); `List`, `Map`, `Set` immutable |
+| First-class function | `deductCut(cut)` mengembalikan fungsi `Double => Double`; callback `onNavigate: Page => Unit` |
+| Lambda | `a => a.copy(...)`, `d => (d.name, ...)`, event handler DOM |
+| Higher-order function | `GradingLogic.sumBy(items)(f)` |
+| Function composition | `deductCut(cut).andThen(toGrade)` di `gradeAfterCut` |
+| Function chaining | `activeDefectTags`: `map` → `filter` → `map` |
+| Operasi koleksi | `map`, `filter`, `flatMap`, `find`, `count`, `exists`, `foldLeft` |
+| Rekursi | `GradingLogic.sumEquivalent` (`@tailrec`) menghitung total ekuivalen cacat |
 
 ---
 
