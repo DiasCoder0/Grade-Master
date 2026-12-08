@@ -1279,6 +1279,11 @@ button, input, select, textarea {
   transition: all 0.13s;
 }
 
+.cupping-panel-tab:hover:not(.active) {
+  color: var(--text-primary);
+  background: rgba(0,0,0,0.02);
+}
+
 .cupping-panel-tab.active {
   color: var(--text-primary);
   border-bottom-color: var(--accent);
@@ -1480,7 +1485,7 @@ button, input, select, textarea {
 }
 
 .laporan-score-block {
-  background: var(--bg-sidebar);
+  background: #0ea472;  /* hijau terang agar icon jelas */
   color: #fff;
   border-radius: var(--r-md);
   padding: 20px 24px;
@@ -1654,7 +1659,7 @@ button, input, select, textarea {
   align-items: center;
   gap: 12px;
   padding: 11px 20px;
-  background: #1a2318;
+  background: #0ea472;  /* hijau terang agar icon jelas */
   color: #fff;
   border-radius: var(--r-xl);
   font-size: 12.5px;

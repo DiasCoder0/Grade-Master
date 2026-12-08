@@ -24,10 +24,8 @@ object PageCupping:
     headerRight.setAttribute("style", "display:flex;align-items:center;gap:8px")
     val tabSCA = el("button", "cupping-panel-tab active"); tabSCA.textContent = "SCA 2004"
     tabSCA.setAttribute("style","padding:6px 12px;border-radius:4px;font-size:11px;border:1px solid #ddd;background:#1a2318;color:#fff")
-    val tabCOI = el("button", "cupping-panel-tab"); tabCOI.textContent = "COI"
-    tabCOI.setAttribute("style","padding:6px 12px;border-radius:4px;font-size:11px;border:1px solid #ddd;background:transparent")
-    val btnOpen = el("button", "btn-outline"); btnOpen.innerHTML = "\u229e Buka lembar nilai"
-    headerRight.appendChild(tabSCA); headerRight.appendChild(tabCOI); headerRight.appendChild(btnOpen)
+    headerRight.appendChild(tabSCA)
+    
     page.appendChild(pageHeader("Skor cupping & grade", "protokol SCA 2004", Some(headerRight)))
 
     val layout = div("cupping-layout")
@@ -118,8 +116,8 @@ object PageCupping:
   private def renderPanel(onNavigate: Page => Unit): Element =
     val panel    = div("cupping-panel")
     val tabs     = div("cupping-panel-tabs")
-    tabs.appendChild(el("button","cupping-panel-tab active","SCA 2004"))
-    tabs.appendChild(el("button","cupping-panel-tab","COI"))
+    val tabSCA   = el("button","cupping-panel-tab active","SCA 2004")
+    tabs.appendChild(tabSCA)
     panel.appendChild(tabs)
 
     val calc     = div("grade-calc-block")
@@ -166,8 +164,19 @@ object PageCupping:
     lockBtn.setAttribute("style","border-radius:6px;margin-bottom:8px")
     lockBtn.innerHTML = "Kunci grade &amp; buat laporan &rarr;"
     lockBtn.addEventListener("click", (_: dom.MouseEvent) => onNavigate(Page.Laporan))
-    val recupBtn = el("button","btn-secondary"); recupBtn.setAttribute("style","border-radius:6px")
+    
+    val recupBtn = el("button","btn-secondary"); recupBtn.setAttribute("style","border-radius:6px;cursor:pointer")
     recupBtn.textContent = "Cicip ulang sampel"
+    recupBtn.addEventListener("click", (_: dom.MouseEvent) =>
+      // Reset semua skor ke nilai default dan kembali ke halaman cacat
+      for attr <- AppState.cuppingAttrs do
+        attr.score = if attr.isConsistency then 10.0 else 8.5
+      AppState.cuppingNotes = ""
+      AppState.flavorNotesActive = Set.empty
+      // Kembali ke form cacat untuk input ulang dari awal
+      onNavigate(Page.Cacat)
+    )
+    
     actBlock.appendChild(lockBtn); actBlock.appendChild(recupBtn); panel.appendChild(actBlock)
     panel
 

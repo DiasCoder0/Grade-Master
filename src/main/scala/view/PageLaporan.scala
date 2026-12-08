@@ -16,13 +16,8 @@ object PageLaporan:
     val finalScore = AppState.finalScore
     val grade      = Grade.fromScore(finalScore)
 
-    val headerRight = div("flex-ac gap-8")
-    val copyBtn = el("button","btn-outline"); copyBtn.innerHTML = "\u2398 Salin tautan"
-    val dlBtn   = el("button","btn-outline"); dlBtn.innerHTML   = "\u2b07 Unduh PDF"
-    headerRight.appendChild(copyBtn); headerRight.appendChild(dlBtn)
     page.appendChild(pageHeader("Laporan grade",
-      s"${batch.batchCode} \u00b7 ${batch.lotName} \u00b7 terbit 18 Mar 2025",
-      Some(headerRight)))
+      s"${batch.batchCode} \u00b7 ${batch.lotName} \u00b7 terbit 18 Mar 2025"))
 
     val statusBar = div("laporan-status-bar")
     statusBar.innerHTML =
@@ -48,7 +43,7 @@ object PageLaporan:
     val logoIcon = div("laporan-logo-icon")
     val img = document.createElement("img").asInstanceOf[dom.HTMLImageElement]
     img.src = "./logo.png"
-    img.setAttribute("style","width:18px;height:18px;object-fit:contain;display:block")
+    img.setAttribute("style","width:18px;height:18px;object-fit:contain;display:block;filter:brightness(0) saturate(100%) invert(68%) sepia(28%) saturate(1500%) hue-rotate(102deg) brightness(90%) contrast(90%)")
     logoIcon.appendChild(img)
     val logoText = div()
     logoText.appendChild(el("div","laporan-logo-name","GradeMaster"))
@@ -133,11 +128,7 @@ object PageLaporan:
   private def renderLaporanPanel(): Element =
     val panel = div("laporan-panel")
 
-    val dlSection = div("laporan-panel-section")
-    val dlBtn     = el("button","btn-primary"); dlBtn.setAttribute("style","border-radius:6px")
-    dlBtn.innerHTML = "\u2b07 Unduh PDF"; dlSection.appendChild(dlBtn); panel.appendChild(dlSection)
-
-    // Jejak audit
+    // Jejak audit (tombol Unduh PDF dihapus)
     val auditSection = div("laporan-panel-section")
     auditSection.appendChild(el("div","laporan-panel-label","Jejak Audit"))
     def auditRow(key: String, value: String): Element =
