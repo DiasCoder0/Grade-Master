@@ -1560,6 +1560,8 @@ button, input, select, textarea {
   background: var(--accent-light);  /* lebih cerah dari --accent */
   border-radius: 2px;
 }
+
+.laporan-attr-score {
   min-width: 36px;
   text-align: right;
   font-weight: 500;
