@@ -12,10 +12,11 @@ Aplikasi web untuk mencatat dan menilai mutu kopi hijau (green coffee) menggunak
 
 | Halaman | Fungsi |
 |---------|--------|
-| **Dashboard** | Daftar semua batch sampel, statistik ringkas, filter tab, dan pencarian real-time |
+| **Login** | Autentikasi pengguna dengan kredensial Q-Grader |
+| **Dashboard** | Daftar semua batch sampel, statistik ringkas, filter tab, pencarian real-time, dan dua mode tampilan (tabel/list) |
 | **Sampel Baru** | Form pencatatan identitas batch dan data fisik sampel (kadar air, berat, sangrai) |
-| **Cacat** | Counter interaktif untuk 12 kelas cacat SCA — ekuivalen dihitung otomatis |
-| **Cupping** | Penilaian 10 atribut SCA dengan dot-bar visual dan input skor presisi (0–10, step 0.25) |
+| **Cacat** | Counter interaktif untuk 12 kelas cacat SCA — ekuivalen dihitung otomatis dengan panel live |
+| **Cupping** | Penilaian 10 atribut SCA dengan dot-bar visual dan input skor presisi (0–10, step 0.25), grade dihitung real-time |
 | **Laporan** | Laporan grade final dengan ringkasan skor, atribut, dan cacat yang siap dicetak |
 
 ---
@@ -47,16 +48,21 @@ GradeMaster/
 │       │   ├── style.css            # seluruh styling aplikasi
 │       │   └── logo.png             # logo yang dipakai di sidebar & laporan
 │       └── scala/
-│           ├── Main.scala           # entry point — menunggu DOM lalu mount App
-│           ├── App.scala            # root renderer & router antar halaman
-│           ├── Model.scala          # tipe data domain (BatchSample, Grade, dll)
-│           ├── AppState.scala       # state global + seed data + computed values
-│           ├── Components.scala     # komponen UI yang dipakai ulang (sidebar, badge, dll)
-│           ├── PageDashboard.scala  # halaman daftar batch
-│           ├── PageSampelBaru.scala # form pencatatan sampel
-│           ├── PageCacat.scala      # identifikasi & penghitungan cacat
-│           ├── PageCupping.scala    # penilaian atribut cupping
-│           └── PageLaporan.scala    # laporan grade final
+│           ├── controller/
+│           │   ├── Main.scala       # entry point — menunggu DOM lalu mount App
+│           │   └── App.scala        # root renderer & router antar halaman
+│           ├── model/
+│           │   ├── Model.scala      # tipe data domain (BatchSample, Grade, dll)
+│           │   ├── AppState.scala   # state global + seed data + computed values
+│           │   └── AuthState.scala  # state autentikasi & profil pengguna
+│           └── view/
+│               ├── Components.scala     # komponen UI yang dipakai ulang (sidebar, badge, dll)
+│               ├── PageLogin.scala      # halaman login sistem
+│               ├── PageDashboard.scala  # halaman daftar batch
+│               ├── PageSampelBaru.scala # form pencatatan sampel
+│               ├── PageCacat.scala      # identifikasi & penghitungan cacat
+│               ├── PageCupping.scala    # penilaian atribut cupping
+│               └── PageLaporan.scala    # laporan grade final
 └── target/
     └── scala-3.3.3/
         └── grademaster-fastopt/
@@ -67,51 +73,65 @@ GradeMaster/
 
 ## Penjelasan File Scala
 
-### `Main.scala`
+### `controller/Main.scala`
 Entry point aplikasi. Menunggu DOM browser selesai dimuat, lalu memanggil `App.mount()` pada elemen `#app`.
 
-### `App.scala`
+### `controller/App.scala`
 Router sederhana. Menyimpan fungsi `navigateTo()` yang mengganti `AppState.currentPage` lalu me-render ulang seluruh UI. `renderPage()` memilih komponen halaman yang sesuai lewat pattern matching.
 
-### `Model.scala`
+### `model/Model.scala`
 Mendefinisikan semua tipe data tanpa menyimpan state:
 - `Grade` — enum kategori mutu (Istimewa, Luar Biasa, Sangat Baik, Premium, Komersial)
 - `SampleStatus` — enum status penilaian (Sudah dinilai, Perlu dinilai, Ditandai, Ditinjau)
 - `BatchSample` — data lengkap satu lot kopi
 - `DefectEntry` — satu kelas cacat dengan counter mutable (`var count`)
 - `CuppingAttribute` — satu atribut cupping dengan skor mutable (`var score`)
+- `ScoreCalc` — objek berisi pure function untuk perhitungan skor, potongan cacat, dan format angka
 
-### `AppState.scala`
+### `model/AppState.scala`
 State global seluruh aplikasi — satu-satunya tempat data disimpan dan diubah:
 - `currentPage`, `selectedBatchId`, `filterTab`, `searchQuery` — state navigasi & UI
 - `fullDefects`, `partialDefects` — data cacat SCA Kategori 1 & 2
 - `cuppingAttrs` — 10 atribut penilaian SCA 2004
 - `samples` — seed data 7 batch kopi dari berbagai daerah Indonesia
 - Computed properties: `filteredSamples`, `totalDefectEquiv`, `finalScore`, dll
+- Higher-order functions: `applyFilter`, `sortBy` untuk pengolahan koleksi
+- Function chaining: `activeDefectTags`, `summaryByGrade`
+- Rekursi: `accumDefectEquiv` untuk menjumlahkan nilai cacat
 
-### `Components.scala`
+### `model/AuthState.scala`
+State autentikasi dan profil pengguna:
+- `isLoggedIn` — status login
+- `currentUser` — data profil Q-Grader yang sedang login
+- `users` — Map kredensial pengguna (untuk demo, hardcoded)
+- `login()` dan `logout()` — fungsi autentikasi
+
+### `view/Components.scala`
 Komponen UI yang dipakai ulang di semua halaman:
 - `el()`, `div()`, `span()` — helper pembuat elemen DOM
-- `renderSidebar()` — navigasi kiri dengan logo PNG
+- `renderSidebar()` — navigasi kiri dengan logo PNG dan profil pengguna
 - `pageHeader()` — judul halaman + elemen kanan opsional
 - `searchBar()` — input pencarian real-time
 - `gradeBadge()`, `statusBadge()` — badge berwarna
 - `toast()` — notifikasi popup bawah layar
 
-### `PageDashboard.scala`
-Membangun tabel daftar batch dengan filter tab dan search. Klik baris = pilih batch dan navigasi ke form.
+### `view/PageLogin.scala`
+Halaman login dua panel (kiri branding, kanan form kredensial) dengan validasi dan loading state.
 
-### `PageSampelBaru.scala`
-Form 2-kolom: identitas batch (kiri) + info sesi cupping (kanan). Data diisi dari `AppState.selectedBatch`.
+### `view/PageDashboard.scala`
+Membangun daftar batch dengan dua mode tampilan (tabel dan list/accordion), filter tab, search, dan statistik ringkas.
 
-### `PageCacat.scala`
-Counter interaktif per kelas cacat. Setiap klik `+`/`−` mengubah `DefectEntry.count` di AppState dan me-refresh panel ekuivalen di kanan tanpa rebuild halaman.
+### `view/PageSampelBaru.scala`
+Form 2-kolom: identitas batch (kiri) + info sesi cupping (kanan). Semua field kosong untuk input manual.
 
-### `PageCupping.scala`
-Dot-bar 10 kotak per atribut — klik dot atau ketik input angka untuk mengubah skor. Panel grade kanan diperbarui live setiap ada perubahan.
+### `view/PageCacat.scala`
+Counter interaktif per kelas cacat. Setiap klik `+`/`−` mengubah `DefectEntry.count` di AppState dan me-refresh panel ekuivalen di kanan tanpa rebuild halaman. Toast notification muncul saat counter berubah.
 
-### `PageLaporan.scala`
-Halaman read-only berisi laporan lengkap: identitas sampel, blok skor gelap, grid bar atribut, ringkasan cacat, dan panel jejak audit.
+### `view/PageCupping.scala`
+Dot-bar 10 kotak per atribut — klik dot atau ketik input angka untuk mengubah skor. Panel grade kanan diperbarui live setiap ada perubahan. Tombol "Cicip ulang sampel" reset semua skor dan kembali ke halaman Cacat.
+
+### `view/PageLaporan.scala`
+Halaman read-only berisi laporan lengkap: identitas sampel, blok skor hijau terang, grid bar atribut, ringkasan cacat, dan panel jejak audit.
 
 ---
 
@@ -150,16 +170,17 @@ http://localhost:5500
 ## Alur Penggunaan
 
 ```
-Dashboard  →  klik batch  →  Sampel Baru  →  Identifikasi Cacat
-                                                      ↓
-                             Laporan Grade  ←  Cupping SCA 2004
+Login  →  Dashboard  →  klik batch  →  Sampel Baru  →  Identifikasi Cacat
+                                                                ↓
+                                   Laporan Grade  ←  Cupping SCA 2004
 ```
 
-1. **Dashboard** — lihat semua batch, filter, cari
-2. **Sampel Baru** — isi/cek data identitas dan persiapan sampel
-3. **Cacat** — hitung temuan cacat per kelas dengan counter
-4. **Cupping** — nilai 10 atribut SCA, lihat skor final live
-5. **Laporan** — kunci grade dan lihat laporan lengkap
+1. **Login** — masukkan kredensial Q-Grader (demo: `aulia@grademaster.id` / `grademaster2025`)
+2. **Dashboard** — lihat semua batch, filter, cari, pilih mode tampilan
+3. **Sampel Baru** — isi/cek data identitas dan persiapan sampel
+4. **Cacat** — hitung temuan cacat per kelas dengan counter interaktif
+5. **Cupping** — nilai 10 atribut SCA, lihat skor final dan grade live
+6. **Laporan** — kunci grade dan lihat laporan lengkap siap cetak
 
 ---
 
