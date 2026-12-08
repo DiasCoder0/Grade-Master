@@ -36,13 +36,7 @@ object PageCacat:
     val main = div()
     main.appendChild(renderDefectSection("Cacat penuh",    "Tiap temuan = 1,0 ekuivalen", AppState.fullDefects,    "DIHITUNG"))
     main.appendChild(renderDefectSection("Cacat sebagian", "",                             AppState.partialDefects, ""))
-    val hint = div("keyboard-hint")
-    hint.innerHTML =
-      """<span class="kbd">&#x2328;</span>
-        |<span><span class="kbd">TAB</span> pindah kelas</span>
-        |<span><span class="kbd">1</span>&ndash;<span class="kbd">9</span> ubah jumlah</span>
-        |<span><span class="kbd">&#x2318;Z</span> urungkan</span>""".stripMargin
-    main.appendChild(hint); main
+    main
 
   private def renderDefectSection(title: String, metaPrefix: String,
       entries: Array[DefectEntry], metaTag: String): Element =
@@ -58,7 +52,7 @@ object PageCacat:
     val tbl   = document.createElement("table"); tbl.setAttribute("class", "defect-table")
     val thead = document.createElement("thead")
     val hrow  = document.createElement("tr")
-    for (h, align) <- Seq("Kelas Cacat"->"left","Ciri"->"left","Jumlah / 100 g"->"right") do
+    for (h, align) <- Seq("Kelas Cacat"->"left","Jumlah / 100 g"->"right") do
       val th = document.createElement("th"); th.textContent = h
       th.setAttribute("style", s"text-align:$align"); hrow.appendChild(th)
     thead.appendChild(hrow); tbl.appendChild(thead)
@@ -73,8 +67,7 @@ object PageCacat:
     tdName.appendChild(el("div", "defect-desc", entry.description))
     val tdCount = document.createElement("td"); tdCount.setAttribute("style", "text-align:right")
     tdCount.appendChild(renderCounter(entry))
-    row.appendChild(tdName); row.appendChild(document.createElement("td"))
-    row.appendChild(tdCount); row
+    row.appendChild(tdName); row.appendChild(tdCount); row
 
   private def renderCounter(entry: DefectEntry): Element =
     val wrap    = div("defect-counter")

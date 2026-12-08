@@ -48,10 +48,8 @@ object AppState:
     CuppingAttribute("Overall",    "Penilaian holistik cupper",      false, 8.75)
   )
 
-  var flavorNotesActive: Set[String] = Set("melati", "jeruk siam", "gula aren")
-  var cuppingNotes: String =
-    "Aroma melati dan jeruk siam pada kerak kering. Cangkir bersih dan seragam di kelima cangkir; " +
-    "manis gula aren membawa akhir rasa. Sedikit astringen pada aftertaste cangkir 3, selabihnya seimbang."
+  var flavorNotesActive: Set[String] = Set.empty
+  var cuppingNotes: String = ""
 
   // ── Seed data 7 batch sampel ───────────────────────────────────────────
   val samples: Array[BatchSample] = Array(
