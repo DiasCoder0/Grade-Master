@@ -11,32 +11,34 @@
 :root {
   --sidebar-w:     220px;
 
-  --bg-sidebar:    #1a2318;
-  --bg-main:       #f0ede8;
-  --bg-card:       #ffffff;
-  --bg-input:      #ffffff;
+  --bg-sidebar:    #413620;
+  --bg-main:       #f6eedd;
+  --bg-card:      #ffffff;
+  --bg-input:      #fffdf7;
 
-  --text-primary:  #1a1a1a;
-  --text-secondary:#5a5a5a;
-  --text-sidebar:  #b8c9b0;
-  --text-muted:    #9a9a9a;
+  --text-primary:  #2a2116;
+  --text-secondary:#5c4d3a;
+  --text-sidebar:  #e6d3ac;
+  --text-muted:    #a09077;
 
-  --accent:        #2d5a27;
-  --accent-light:  #5eb86e;
-  --accent-btn:    #2d5a27;
+  --accent:        #9C6615;
+  --accent-light:  #FFD791;
+  --accent-hover:  #9F7833;
+  --accent-mid:    #9F7833;
+  --accent-btn:    #9C6615;
 
-  --border:        #e2ddd8;
-  --border-input:  #d0cbc4;
+  --border:        #e7dcc6;
+  --border-input:  #d9c9a8;
 
-  --grade-istimewa-bg:   #d4edda; --grade-istimewa-fg:   #145a2e;
-  --grade-sangatbaik-bg: #dbeafe; --grade-sangatbaik-fg: #1e40af;
-  --grade-premium-bg:    #fef3c7; --grade-premium-fg:    #92400e;
-  --grade-luarbiasa-bg:  #cffafe; --grade-luarbiasa-fg:  #164e63;
+  --grade-istimewa-bg:   #FFD791; --grade-istimewa-fg:   #413620;
+  --grade-sangatbaik-bg: #f0e2c8; --grade-sangatbaik-fg: #7a5a1c;
+  --grade-premium-bg:    #f7ead2; --grade-premium-fg:    #8a6a2a;
+  --grade-luarbiasa-bg:  #e9d9b8; --grade-luarbiasa-fg:  #6d4f1a;
 
-  --status-sudah-bg:   #d4edda; --status-sudah-fg:   #145a2e;
-  --status-perlu-bg:   #fef3c7; --status-perlu-fg:   #92400e;
-  --status-tandai-bg:  #fee2e2; --status-tandai-fg:  #991b1b;
-  --status-tinjau-bg:  #fef3c7; --status-tinjau-fg:  #92400e;
+  --status-sudah-bg:   #e9dfc6; --status-sudah-fg:   #5d451c;
+  --status-perlu-bg:   #fff1cf; --status-perlu-fg:   #9C6615;
+  --status-tandai-bg:  #f6e3dd; --status-tandai-fg:  #93342a;
+  --status-tinjau-bg:  #fff1cf; --status-tinjau-fg:  #9C6615;
 
   --cacat-high: #c0392b;
 
@@ -109,7 +111,7 @@ button, input, select, textarea {
 .sidebar-logo-icon {
   width: 30px;
   height: 30px;
-  background: var(--accent-light);
+  background: var(--accent-mid);
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -231,7 +233,7 @@ button, input, select, textarea {
 .sidebar-user-avatar {
   width: 30px;
   height: 30px;
-  background: var(--accent-light);
+  background: var(--accent-mid);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -511,7 +513,7 @@ button, input, select, textarea {
 }
 
 .data-table tbody tr:hover {
-  background: rgba(45,90,39,0.028);
+  background: rgba(156,102,21,0.05);
 }
 
 .batch-code {
@@ -607,7 +609,7 @@ button, input, select, textarea {
   line-height: 1.3;
 }
 
-.btn-primary:hover { background: var(--accent-light); }
+.btn-primary:hover { background: var(--accent-hover); }
 
 .btn-secondary {
   display: flex;
@@ -744,8 +746,8 @@ button, input, select, textarea {
   display: flex;
   gap: 10px;
   padding: 12px 14px;
-  background: rgba(45,90,39,0.045);
-  border: 1px solid rgba(45,90,39,0.14);
+  background: rgba(159,120,51,0.10);
+  border: 1px solid rgba(159,120,51,0.25);
   border-radius: var(--r-md);
   font-size: 12px;
   color: var(--text-secondary);
@@ -1091,10 +1093,11 @@ button, input, select, textarea {
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
-  background: rgba(45,90,39,0.08);
+  background: rgba(255,215,145,0.4);
+  border: 1px solid rgba(159,120,51,0.25);
   border-radius: 100px;
   font-size: 11.5px;
-  color: var(--accent);
+  color: #7a5314;
 }
 
 .defect-tag .tag-count { font-weight: 700; }
@@ -1216,8 +1219,8 @@ button, input, select, textarea {
 
 .flavor-tag {
   padding: 4px 13px;
-  background: rgba(45,90,39,0.07);
-  border: 1px solid rgba(45,90,39,0.18);
+  background: rgba(255,215,145,0.32);
+  border: 1px solid rgba(159,120,51,0.3);
   border-radius: 100px;
   font-size: 12.5px;
   color: var(--accent);
@@ -1335,7 +1338,7 @@ button, input, select, textarea {
   margin-top: 12px;
   height: 7px;
   border-radius: 4px;
-  background: linear-gradient(to right, #e74c3c 0%, #f39c12 25%, #27ae60 50%, #2ecc71 75%, #1abc9c 100%);
+  background: linear-gradient(to right, #6b471a 0%, #8a5c1e 25%, #9C6615 50%, #9F7833 75%, #FFD791 100%);
   position: relative;
 }
 
@@ -1375,11 +1378,11 @@ button, input, select, textarea {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: rgba(45,90,39,0.055);
-  border: 1px solid rgba(45,90,39,0.14);
+  background: rgba(255,215,145,0.25);
+  border: 1px solid rgba(156,102,21,0.3);
   border-radius: var(--r-md);
   font-size: 12.5px;
-  color: var(--accent);
+  color: #7a5314;
   margin-bottom: 20px;
   flex-wrap: wrap;
 }
@@ -1485,7 +1488,7 @@ button, input, select, textarea {
 }
 
 .laporan-score-block {
-  background: #0ea472;  /* hijau terang agar icon jelas */
+  background: #9C6615;
   color: #fff;
   border-radius: var(--r-md);
   padding: 20px 24px;
@@ -1493,9 +1496,7 @@ button, input, select, textarea {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 20px;
-}
-
-.laporan-score-left { display: flex; flex-direction: column; }
+}.laporan-score-left { display: flex; flex-direction: column; }
 
 .laporan-score-number {
   font-size: 48px;
@@ -1661,7 +1662,7 @@ button, input, select, textarea {
   align-items: center;
   gap: 12px;
   padding: 11px 20px;
-  background: #0ea472;  /* hijau terang agar icon jelas */
+  background: #413620;
   color: #fff;
   border-radius: var(--r-xl);
   font-size: 12.5px;
@@ -1721,12 +1722,12 @@ button, input, select, textarea {
   position: fixed;
   inset: 0;
   display: flex;
-  background: #1a2318;
+  background: #413620;
 }
 
 .login-left {
   flex: 0 0 400px;
-  background: #1a2318;
+  background: #413620;
   display: flex;
   flex-direction: column;
   padding: 48px 44px;
@@ -1742,7 +1743,7 @@ button, input, select, textarea {
   width: 300px;
   height: 300px;
   border-radius: 50%;
-  background: rgba(61,122,53,0.12);
+  background: rgba(255,215,145,0.08);
   pointer-events: none;
 }
 
@@ -1756,7 +1757,7 @@ button, input, select, textarea {
 .login-logo-icon {
   width: 36px;
   height: 36px;
-  background: #499959;
+  background: #9F7833;
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -1806,7 +1807,7 @@ button, input, select, textarea {
 
 .login-right {
   flex: 1;
-  background: #f0ede8;
+  background: #f6eedd;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1816,11 +1817,11 @@ button, input, select, textarea {
 .login-card {
   width: 100%;
   max-width: 400px;
-  background: #fff;
-  border: 1px solid #e2ddd8;
+  background: #fffdf7;
+  border: 1px solid #e7dcc6;
   border-radius: 14px;
   padding: 40px 36px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  box-shadow: 0 2px 16px rgba(65,54,32,0.08);
   animation: loginFadeIn 0.25s ease;
 }
 
@@ -1832,15 +1833,15 @@ button, input, select, textarea {
 .login-title {
   font-size: 22px;
   font-weight: 700;
-  color: #1a1a1a;
+  color: #2a2116;
   letter-spacing: -0.3px;
   margin-bottom: 4px;
 }
 
 .login-subtitle {
   font-size: 13px;
-  color: #888;
-  margin-bottom: 28px;
+  color: #9a8060;
+  margin-bottom: 24px;
 }
 
 .login-field {
@@ -1855,7 +1856,7 @@ button, input, select, textarea {
   font-weight: 500;
   letter-spacing: 0.6px;
   text-transform: uppercase;
-  color: #666;
+  color: #7a6245;
 }
 
 .login-input-wrap {
@@ -1865,11 +1866,11 @@ button, input, select, textarea {
 .login-input {
   width: 100%;
   padding: 11px 14px;
-  border: 1.5px solid #d8d3cd;
+  border: 1.5px solid #d9c9a8;
   border-radius: 7px;
   font-size: 14px;
-  color: #1a1a1a;
-  background: #fff;
+  color: #2a2116;
+  background: #fffdf7;
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
   font-family: var(--font);
@@ -1877,8 +1878,8 @@ button, input, select, textarea {
 }
 
 .login-input:focus {
-  border-color: #2d5a27;
-  box-shadow: 0 0 0 3px rgba(45,90,39,0.08);
+  border-color: #9C6615;
+  box-shadow: 0 0 0 3px rgba(156,102,21,0.12);
 }
 
 .login-input.error {
@@ -1906,9 +1907,9 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   font-size: 13px;
-  color: #666;
+  color: #7a6245;
   cursor: pointer;
   user-select: none;
 }
@@ -1916,14 +1917,14 @@ button, input, select, textarea {
 .login-remember input[type="checkbox"] {
   width: 15px;
   height: 15px;
-  accent-color: #2d5a27;
+  accent-color: #9C6615;
   cursor: pointer;
 }
 
 .login-btn {
   width: 100%;
   padding: 13px;
-  background: #2d5a27;
+  background: #9C6615;
   color: #fff;
   border: none;
   border-radius: 7px;
@@ -1935,7 +1936,7 @@ button, input, select, textarea {
   letter-spacing: 0.2px;
 }
 
-.login-btn:hover:not(:disabled) { background: #499959; }
+.login-btn:hover:not(:disabled) { background: #9F7833; }
 .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .login-error {
@@ -1957,8 +1958,8 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 20px 0 14px;
-  color: #ccc;
+  margin: 18px 0 0;
+  color: #c8b898;
   font-size: 11px;
 }
 
@@ -1967,7 +1968,7 @@ button, input, select, textarea {
   content: '';
   flex: 1;
   height: 1px;
-  background: #e8e3dd;
+  background: #e7dcc6;
 }
 
 .login-footer-links {
@@ -1978,7 +1979,7 @@ button, input, select, textarea {
 }
 
 .login-link {
-  color: #2d5a27;
+  color: #9C6615;
   text-decoration: none;
   cursor: pointer;
 }
@@ -1987,9 +1988,123 @@ button, input, select, textarea {
 
 .login-access-note {
   font-size: 11px;
-  color: #bbb;
+  color: #b09a7a;
   text-align: center;
-  margin-top: 20px;
+  margin-top: 16px;
+}
+
+/* ── Kartu demo akun di panel kiri login ─────────────────────── */
+
+.login-left-deco {
+  margin: 28px 0 20px;
+  opacity: 0.7;
+}
+
+.login-demo-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.login-demo-label {
+  font-size: 9.5px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: rgba(255,215,145,0.5);
+  font-weight: 500;
+}
+
+.login-demo-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.login-demo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
+  border: 1px solid transparent;
+  position: relative;
+  overflow: hidden;
+}
+
+.login-demo-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.12s;
+  background: rgba(255,255,255,0.06);
+}
+
+.login-demo-card:hover::before { opacity: 1; }
+
+.login-demo-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+}
+
+.demo-card-qgrader {
+  background: rgba(159,120,51,0.22);
+  border-color: rgba(255,215,145,0.2);
+}
+
+.demo-card-admin {
+  background: rgba(65,54,32,0.5);
+  border-color: rgba(255,215,145,0.12);
+}
+
+.demo-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.demo-card-icon {
+  color: #FFD791;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.demo-card-role {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #FFD791;
+}
+
+.demo-card-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.9);
+  line-height: 1.3;
+}
+
+.demo-card-email {
+  font-size: 11px;
+  color: rgba(255,215,145,0.6);
+  font-family: monospace;
+  line-height: 1.3;
+}
+
+.demo-card-hint {
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+  margin-top: 4px;
+}
+
+.demo-card-selected {
+  background: rgba(255,215,145,0.25) !important;
+  border-color: rgba(255,215,145,0.5) !important;
+  transform: scale(0.98);
 }
 
 /* Logout button in sidebar */
@@ -2052,7 +2167,7 @@ button, input, select, textarea {
 }
 
 .list-card-header:hover {
-  background: rgba(45,90,39,0.025);
+  background: rgba(156,102,21,0.04);
 }
 
 .list-card-left {
@@ -2177,3 +2292,24 @@ button, input, select, textarea {
 .view-toggle-btn:hover:not(.active) {
   color: var(--text-primary);
 }
+
+/* ── Role & manajemen akun (admin) ─────────────────────────────── */
+.role-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.role-badge-admin {
+  background: #fdf0e7;
+  color: #b3541e;
+  border: 1px solid #f3d7c0;
+}
+.role-badge-qgrader {
+  background: #e8f3ec;
+  color: #2e7d54;
+  border: 1px solid #cfe6da;
+}
+.login-access-note strong { color: #413620; }

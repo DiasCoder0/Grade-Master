@@ -67,6 +67,7 @@ object PageCupping:
     scoreInp.addEventListener("change", (_: dom.Event) =>
       val v = scoreInp.value.toDoubleOption.getOrElse(attr.score)
       attr.score = math.max(0.0, math.min(10.0, v))  // clamp 0–10
+      AppState.saveCuppingScore(attr)                // write-through ke SQLite
       scoreInp.value = f"${attr.score}%.2f"
       refreshDots(dotsWrap, attr.score); refreshPanel()
     )
@@ -79,7 +80,9 @@ object PageCupping:
       val dot = div(s"score-dot${if i <= filled then " filled" else ""}")
       val idx = i                                    // tangkap nilai loop untuk closure
       dot.addEventListener("click", (_: dom.MouseEvent) =>
-        attr.score = idx.toDouble; refreshDots(dotsWrap, attr.score); refreshPanel())
+        attr.score = idx.toDouble
+        AppState.saveCuppingScore(attr)             // write-through ke SQLite
+        refreshDots(dotsWrap, attr.score); refreshPanel())
       dotsWrap.appendChild(dot)
 
   private def refreshDots(dotsWrap: Element, score: Double): Unit =
@@ -92,7 +95,8 @@ object PageCupping:
     val sec = div("cupping-notes-section")
     val hdr = div("form-section-header")
     hdr.appendChild(el("h2","form-section-title","Catatan Cita Rasa"))
-    hdr.appendChild(span("text-muted text-sm","Aulia Rahman \u00b7 10:05"))
+    hdr.appendChild(span("text-muted text-sm",
+      s"${AuthState.currentUser.map(_.name).getOrElse("—")} \u00b7 sesi aktif"))
     sec.appendChild(hdr)
 
     val tagsWrap = div("flavor-tags")
@@ -103,6 +107,7 @@ object PageCupping:
           AppState.flavorNotesActive -= note; tag.classList.remove("active")
         else
           AppState.flavorNotesActive += note; tag.classList.add("active")
+        AppState.saveCuppingNotes()                // simpan tag rasa ke SQLite
       )
       tagsWrap.appendChild(tag)
     sec.appendChild(tagsWrap)
@@ -110,7 +115,10 @@ object PageCupping:
     val ta = document.createElement("textarea").asInstanceOf[dom.HTMLTextAreaElement]
     ta.setAttribute("class","notes-textarea"); ta.setAttribute("placeholder","Catatan cita rasa dan observasi...")
     ta.value = AppState.cuppingNotes
-    ta.addEventListener("input", (_: dom.Event) => AppState.cuppingNotes = ta.value)
+    // simpan catatan saat nilai berubah (event change = setelah blur/commit)
+    ta.addEventListener("change", (_: dom.Event) =>
+      AppState.cuppingNotes = ta.value
+      AppState.saveCuppingNotes())                 // write-through ke SQLite
     sec.appendChild(ta); sec
 
   private def renderPanel(onNavigate: Page => Unit): Element =
@@ -163,17 +171,16 @@ object PageCupping:
     val lockBtn  = el("button","btn-primary")
     lockBtn.setAttribute("style","border-radius:6px;margin-bottom:8px")
     lockBtn.innerHTML = "Kunci grade &amp; buat laporan &rarr;"
-    lockBtn.addEventListener("click", (_: dom.MouseEvent) => onNavigate(Page.Laporan))
-    
+    lockBtn.addEventListener("click", (_: dom.MouseEvent) =>
+      AppState.saveGrade()                          // simpan skor final & status ke SQLite
+      onNavigate(Page.Laporan))
+
     val recupBtn = el("button","btn-secondary"); recupBtn.setAttribute("style","border-radius:6px;cursor:pointer")
     recupBtn.textContent = "Cicip ulang sampel"
     recupBtn.addEventListener("click", (_: dom.MouseEvent) =>
-      // Reset semua skor ke nilai default dan kembali ke halaman cacat
-      for attr <- AppState.cuppingAttrs do
-        attr.score = if attr.isConsistency then 10.0 else 8.5
-      AppState.cuppingNotes = ""
-      AppState.flavorNotesActive = Set.empty
-      // Kembali ke form cacat untuk input ulang dari awal
+      // Reset semua skor ke default, hapus skor tersimpan di SQLite,
+      // lalu kembali ke halaman cacat untuk input ulang dari awal
+      AppState.resetCupping()
       onNavigate(Page.Cacat)
     )
     

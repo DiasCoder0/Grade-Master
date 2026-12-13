@@ -8,6 +8,19 @@ enum Grade:
 enum SampleStatus:
   case SudahDinilai, PerluDinilai, Ditandai, Ditinjau
 
+// ── ROLE: dua peran pengguna sistem ────────────────────────────────────────
+// QGrader: alur penilaian penuh (sampel, cacat, cupping, laporan)
+// Admin:   hanya manajemen akun dan melihat laporan
+enum Role(val label: String):
+  case QGrader extends Role("Q-Grader")
+  case Admin   extends Role("Admin")
+
+object Role:
+  // konversi string DB ("admin" / "qgrader") ke nilai Role
+  def fromName(s: String): Role = s.trim.toLowerCase match
+    case "admin" => Role.Admin
+    case _       => Role.QGrader
+
 case class BatchSample(                        // ── IMMUTABILITY: case class 1 ──
   id: String,
   batchCode: String,
@@ -30,7 +43,9 @@ case class BatchSample(                        // ── IMMUTABILITY: case clas
   moisture: Double,
   waterActivity: Double,
   roastLevel: String,
-  restDays: Int
+  restDays: Int,
+  cuppingNotes: String = "",   // catatan cita rasa — dipersist ke SQLite
+  flavorNotes: String = ""     // tag rasa aktif — dipersist ke SQLite
 )
 
 case class DefectEntry(                        // ── IMMUTABILITY: case class 2 ──
@@ -45,7 +60,8 @@ case class CuppingAttribute(                   // ── IMMUTABILITY: case clas
   name: String,
   description: String,
   isConsistency: Boolean,
-  var score: Double = 0.0
+  defaultScore: Double,        // skor awal saat batch belum dinilai di SQLite
+  var score: Double            // skor aktif — di-update write-through ke DB
 )
 
 // ── PURE FUNCTION 1-3: Grade companion object ──────────────────────────────

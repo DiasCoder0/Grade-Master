@@ -20,7 +20,7 @@ object PageCacat:
     val headerRight = el("button", "btn-outline")
     headerRight.innerHTML = "\u21ba Reset hitungan"
     headerRight.addEventListener("click", (_: dom.MouseEvent) =>
-      for d <- AppState.fullDefects ++ AppState.partialDefects do d.count = 0
+      AppState.clearDefectCounts()      // reset memori + hapus baris defect_counts di SQLite
       refreshPanel()
     )
     page.appendChild(pageHeader("Identifikasi cacat", "", Some(headerRight)))
@@ -79,12 +79,14 @@ object PageCacat:
     minus.addEventListener("click", (_: dom.MouseEvent) =>
       if entry.count > 0 then
         entry.count -= 1
+        AppState.saveDefectCount(entry)         // write-through ke SQLite
         updateCounter(valueEl, entry.count)
         showToast(s"${entry.name.split(" ").take(2).mkString(" ")} \u22121 dicatat")
         refreshPanel()
     )
     plus.addEventListener("click", (_: dom.MouseEvent) =>
       entry.count += 1
+      AppState.saveDefectCount(entry)           // write-through ke SQLite
       updateCounter(valueEl, entry.count)
       showToast(s"${entry.name.split(" ").take(2).mkString(" ")} +1 dicatat")
       refreshPanel()
