@@ -1,30 +1,31 @@
-# Build output
+# Build artifacts
 /target/
 /project/target/
-/project/project/target/
+/project/project/
 
-# Scala.js / sbt / Scala CLI cache
-/.bloop/
+# Generated JS (di-rebuild otomatis oleh sbt fastLinkJS)
+/docs/main.js
+/docs/main.js.map
+
+# Metals / Bloop (auto-generated IDE artifacts)
 /.metals/
-/.scala-build/
+/.bloop/
 /.bsp/
-/src/.bsp/
-/src/.scala-build/
-/src/main/.bsp/
-/src/main/.scala-build/
+/.scala-build/
+project/metals.sbt
 
-# IDE settings
+# IDE
 /.vscode/
 /.idea/
 *.iml
 
-# Java / JVM
+# JVM / Scala
 *.class
 *.tasty
 *.jar
-*.log
 hs_err_pid*
+*.log
 
-# Operating systems
+# OS
 .DS_Store
 Thumbs.db

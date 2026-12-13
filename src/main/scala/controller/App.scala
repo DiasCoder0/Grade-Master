@@ -24,7 +24,8 @@ object App:
     root.appendChild(mainArea)
 
   private def navigateTo(page: Page): Unit =  // ganti halaman: update state → render ulang
-    AppState.currentPage = page
+    // Guard role: halaman di luar hak akses role diarahkan ke Dashboard
+    AppState.currentPage = if AuthState.canAccess(page) then page else Page.Dashboard
     val appEl = document.getElementById("app")
     if appEl != null then { appEl.innerHTML = ""; mount(appEl) }
 
@@ -35,7 +36,10 @@ object App:
       case Page.Cacat      => PageCacat.render(navigateTo)
       case Page.Cupping    => PageCupping.render(navigateTo)
       case Page.Laporan    => PageLaporan.render(navigateTo)
+      case Page.KelolaAkun => PageKelolaAkun.render(navigateTo)
 
   private def selectBatch(batchId: String): Unit = // klik baris tabel → buka form batch
     AppState.selectedBatchId = Some(batchId)
+    AppState.loadBatchContext()              // muat cacat/cupping batch ini dari SQLite
     navigateTo(Page.SampelBaru)
+

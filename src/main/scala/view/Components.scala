@@ -52,6 +52,14 @@ object Components:
       |<path d="M5 5h6M5 8h6M5 11h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
       |</svg>""".stripMargin
 
+  val iconUsers: String =
+    """<svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+      |<circle cx="6" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.5"/>
+      |<path d="M2 13.5c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      |<circle cx="11.5" cy="6" r="2" stroke="currentColor" stroke-width="1.3"/>
+      |<path d="M10.5 10.2c2 .1 3.5 1.2 3.5 3.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      |</svg>""".stripMargin
+
   val iconSearch: String =
     """<svg width="14" height="14" viewBox="0 0 16 16" fill="none">
       |<circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/>
@@ -77,7 +85,9 @@ object Components:
     sidebar.appendChild(logo)
     sidebar.appendChild(span("sidebar-section-label", "Ruang Kerja"))
 
-    // Daftar menu navigasi
+    // Daftar menu navigasi — difilter sesuai role pengguna yang login.
+    // Admin hanya melihat Dashboard (baca-saja), Laporan, dan Kelola Akun;
+    // Q-Grader melihat seluruh alur penilaian tanpa halaman Kelola Akun.
     val nav = div("sidebar-nav")
 
     def navItem(icon: String, label: String, page: Page): Element =
@@ -90,11 +100,16 @@ object Components:
       item.addEventListener("click", (_: dom.MouseEvent) => onNavigate(page))
       item
 
-    nav.appendChild(navItem(iconDashboard, "Dashboard",   Page.Dashboard))
-    nav.appendChild(navItem(iconSample,    "Sampel baru", Page.SampelBaru))
-    nav.appendChild(navItem(iconDefect,    "Cacat",       Page.Cacat))
-    nav.appendChild(navItem(iconCupping,   "Cupping",     Page.Cupping))
-    nav.appendChild(navItem(iconReport,    "Laporan",     Page.Laporan))
+    val navItems: Seq[(String, String, Page)] = Seq(
+      (iconDashboard, "Dashboard",    Page.Dashboard),
+      (iconSample,    "Sampel baru",  Page.SampelBaru),
+      (iconDefect,    "Cacat",        Page.Cacat),
+      (iconCupping,   "Cupping",      Page.Cupping),
+      (iconReport,    "Laporan",      Page.Laporan),
+      (iconUsers,     "Kelola akun",  Page.KelolaAkun)
+    )
+    for (icon, label, page) <- navItems if AuthState.canAccess(page) do
+      nav.appendChild(navItem(icon, label, page))
     sidebar.appendChild(nav)
 
     // Footer protokol & profil penilai
@@ -102,13 +117,13 @@ object Components:
     proto.innerHTML = "PROTOKOL<br>SCA 2004 &middot; sampel 100 g"
     sidebar.appendChild(proto)
 
-    val profile = AuthState.currentUser.getOrElse(UserProfile("Guest", "", "", "?"))
+    val profile = AuthState.currentUser.getOrElse(UserProfile("Guest", "", Role.QGrader, "-", "?"))
     val user    = div("sidebar-user")
     val avatar  = div("sidebar-user-avatar")
     avatar.textContent = profile.initials
     val info    = div("sidebar-user-info")
     val uname   = div("sidebar-user-name"); uname.textContent = profile.name
-    val urole   = div("sidebar-user-role"); urole.textContent = s"${profile.role} \u00b7 ${profile.lab}"
+    val urole   = div("sidebar-user-role"); urole.textContent = s"${profile.role.label} \u00b7 ${profile.lab}"
     info.appendChild(uname); info.appendChild(urole)
     user.appendChild(avatar); user.appendChild(info)
     sidebar.appendChild(user)

@@ -163,7 +163,9 @@ object PageDashboard:
 
       row.addEventListener("click", (_: dom.MouseEvent) =>
         AppState.selectedBatchId = Some(s.id)
-        onNavigate(Page.SampelBaru)
+        AppState.loadBatchContext()                 // muat konteks batch dari SQLite
+        // Admin membuka laporan (read-only); Q-Grader melanjutkan ke form penilaian
+        onNavigate(if AuthState.isAdmin then Page.Laporan else Page.SampelBaru)
       )
       tbody.appendChild(row)
 
@@ -225,12 +227,14 @@ object PageDashboard:
       detail.appendChild(detailRow("Sangrai",       s.roastLevel))
       detail.appendChild(detailRow("Dicatat",       s.date))
 
-      // Tombol buka form di dalam detail
+      // Tombol buka form di dalam detail — admin diarahkan ke laporan read-only
       val openBtn = el("button", "list-open-btn")
-      openBtn.innerHTML = "Buka sampel &rarr;"
+      openBtn.innerHTML =
+        if AuthState.isAdmin then "Lihat laporan &rarr;" else "Buka sampel &rarr;"
       openBtn.addEventListener("click", (_: dom.MouseEvent) =>
         AppState.selectedBatchId = Some(s.id)
-        onNavigate(Page.SampelBaru)
+        AppState.loadBatchContext()
+        onNavigate(if AuthState.isAdmin then Page.Laporan else Page.SampelBaru)
       )
       detail.appendChild(openBtn)
       card.appendChild(detail)
