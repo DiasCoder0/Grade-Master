@@ -56,6 +56,8 @@ object Database:
             binary.asInstanceOf[js.Dynamic].charCodeAt(i))
           i += 1
         db = js.Dynamic.newInstance(sqlModule.Database)(u8)
+        // Verifikasi bahwa buffer hasil restore benar-benar database SQLite yang valid
+        db.exec("SELECT name FROM sqlite_master LIMIT 1")
         restored = true
       catch case e: Throwable =>
         dom.console.warn("GradeMaster: gagal restore DB, membuat baru. " + e.getMessage)
@@ -324,24 +326,15 @@ object Database:
     if db == null then return
     try
       val exported = db.`export`()
-      // Konversi Uint8Array → binary string dengan TextDecoder tidak tersedia
-      // untuk binary; gunakan reduce chunk-by-chunk lewat apply js.Array
-      val u8   = exported.asInstanceOf[js.Array[Int]]
-      val len  = u8.length.asInstanceOf[Int]
-      // Bangun binary string chunk 1 KB sekaligus untuk menghindari stack overflow
-      val chunkSize = 1024
-      val chunks = js.Array[String]()
-      var i = 0
+      val u8  = exported.asInstanceOf[js.typedarray.Uint8Array]
+      val len = u8.length
+      val sb  = new StringBuilder(len)
+      var i   = 0
       while i < len do
-        val end   = math.min(i + chunkSize, len)
-        val slice = u8.asInstanceOf[js.Dynamic].slice(i, end)
-          .asInstanceOf[js.Array[Int]]
-        chunks.push(
-          g.String.asInstanceOf[js.Dynamic]
-            .fromCharCode.apply(null, slice).asInstanceOf[String])
-        i += chunkSize
+        sb.append(u8(i).toChar)
+        i += 1
       dom.window.localStorage.setItem(StorageKey,
-        g.btoa(chunks.join("")).asInstanceOf[String])
+        g.btoa(sb.result()).asInstanceOf[String])
     catch case e: Throwable =>
       dom.console.warn("GradeMaster: gagal simpan DB ke localStorage: " + e.getMessage)
 
